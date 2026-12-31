@@ -1,0 +1,2943 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0a1233" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d1847'/%3E%3Cpath fill='%23ffe4a3' d='M16 1L19 13L31 16L19 19L16 31L13 19L1 16L13 13Z'/%3E%3C/svg%3E"
+    />
+    <link rel="preload" as="image" href="art/sky.webp" />
+    <title>为你亮起的星轨</title>
+    <style>
+      @font-face {
+        font-family: Ink;
+        src: url(art/title.ttf) format('truetype');
+        font-display: swap;
+      }
+      :root {
+        --gold: #ffdc98;
+        --cream: #fff4d9;
+        --w: min(1vw, 2vh);
+        --serif: 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', serif;
+        --latin: 'Palatino Linotype', Palatino, Georgia, serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #080e2c;
+        color: var(--cream);
+        font-family: var(--serif);
+        user-select: none;
+      }
+      body {
+        isolation: isolate;
+      }
+      body:not([data-phase]) #hud,
+      body:not([data-phase]) header {
+        opacity: 0;
+        pointer-events: none;
+      }
+      body:not([data-phase]) #world:after {
+        content: '✦';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        font-size: 42px;
+        color: var(--cream);
+        text-shadow: 0 0 22px var(--gold);
+        animation: pulse 1.2s ease-in-out infinite;
+      }
+      button {
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        letter-spacing: inherit;
+        border: 0;
+        padding: 0;
+        background: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button:focus-visible {
+        outline: 1px solid #ffe3b0;
+        outline-offset: 6px;
+      }
+      button:disabled {
+        cursor: default;
+      }
+      svg {
+        display: block;
+        overflow: visible;
+        stroke: currentColor;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .fill {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      #horizon {
+        position: absolute;
+        inset: -2.5%;
+        background: #132057;
+        will-change: transform;
+      }
+      .plate {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        transition: opacity 1.65s;
+        background-size: cover;
+        background-position: 50% 50%;
+      }
+      .plate.on {
+        opacity: 1;
+      }
+      #shade {
+        background:
+          linear-gradient(180deg, #050a2555, transparent 23%, transparent 72%, #03092e88),
+          radial-gradient(ellipse 72% 79% at 50% 47%, transparent 48%, #080e2c42);
+      }
+      #readLight {
+        background: radial-gradient(ellipse 51% 66% at 16% 30%, #030929df 2%, #030c2d9c 42%, transparent 82%);
+        opacity: 0;
+        transition: opacity 0.9s;
+      }
+      .story #readLight {
+        opacity: 1;
+      }
+      #goLabel {
+        isolation: isolate;
+      }
+      #goLabel:after {
+        filter: drop-shadow(0 0 3px #351c31);
+      }
+      .stop.done {
+        pointer-events: none;
+      }
+      body[data-phase='fireworks'] #clean:not(:hover) {
+        transition: opacity 0.8s;
+      }
+      @media (min-aspect-ratio: 2/1) {
+        #horizon .plate {
+          background-position: center 47%;
+        }
+        #hero {
+          top: 13.5%;
+        }
+        #opening {
+          font-size: min(1.38vw, 2.57vh);
+        }
+        #nav #beacon {
+          --r: 12vh;
+        }
+      }
+      @media (max-width: 1100px) and (min-aspect-ratio: 11/10) {
+        #record p {
+          font-size: min(1.59vw, 2.4vh);
+        }
+        #record #name {
+          font-size: 4.9vh;
+        }
+        #record {
+          width: 43%;
+        }
+      }
+
+      #beacon:disabled {
+        pointer-events: none;
+      }
+      #record #replay {
+        margin: 0 0 0 1.3em;
+        vertical-align: middle;
+        white-space: nowrap;
+      }
+      #record h2 {
+        display: inline-block;
+        vertical-align: middle;
+      }
+      @media (min-aspect-ratio: 11/10) and (max-aspect-ratio: 3/2) {
+        #record {
+          width: 45vw;
+        }
+        #horizon .plate {
+          background-position: 69% center;
+        }
+      }
+      #world {
+        overflow: hidden;
+      }
+      #space {
+        position: absolute;
+        inset: 0;
+      }
+      #night {
+        background: radial-gradient(ellipse at 50% 45%, #060b25ed 0%, #080f34ad 36%, #070a2611 87%);
+        opacity: 0;
+        transition: opacity 1.8s;
+      }
+      #night.on {
+        opacity: 1;
+      }
+      #hud,
+      #guide,
+      #nav,
+      #record,
+      #hero,
+      #end,
+      #letter,
+      #tools,
+      #brand {
+        transition:
+          opacity 0.55s,
+          transform 0.7s;
+      }
+      header {
+        position: absolute;
+        top: 4.2vh;
+        left: 4.2vw;
+        right: 4.2vw;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        pointer-events: none;
+      }
+      #brand,
+      #tools {
+        display: flex;
+        align-items: center;
+        text-shadow: 0 1px 10px #101131;
+      }
+      #brand {
+        gap: 14px;
+      }
+      #brand svg {
+        color: var(--gold);
+        width: clamp(48px, 4.3vw, 76px);
+      }
+      #brandName {
+        font-weight: 600;
+        letter-spacing: 0.32em;
+        font-size: clamp(15px, 1.16vw, 22px);
+      }
+      #brandEn {
+        display: block;
+        letter-spacing: 0.19em;
+        font: 9px var(--latin);
+        letter-spacing: 0.19em;
+        margin-top: 5px;
+        color: #ffe7b4;
+      }
+      #tools {
+        pointer-events: auto;
+        gap: clamp(10px, 1.1vw, 22px);
+      }
+      .icon {
+        display: grid;
+        place-items: center;
+        width: clamp(35px, 3vw, 50px);
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: #0a1a402d;
+        border: 1px solid #ffe9bd60;
+        color: #ffebbe;
+        transition: 0.32s;
+      }
+      .icon svg {
+        width: 48%;
+        stroke-width: 1.5;
+      }
+      .icon:hover,
+      #replay:hover,
+      .outline:hover {
+        color: white;
+        border-color: #ffda87;
+        box-shadow:
+          0 0 24px #ffbc5540,
+          inset 0 0 16px #ffbd501f;
+      }
+      #number {
+        font: 16px var(--latin);
+        letter-spacing: 0.15em;
+        margin-right: 5px;
+        color: #ffe7b5;
+      }
+      #number i {
+        font-size: 13px;
+        color: #ffecca96;
+        margin: 0 0.54em;
+      }
+      #hero,
+      #record {
+        position: absolute;
+        left: 8.3vw;
+        pointer-events: none;
+      }
+      #hero {
+        top: 15.5%;
+        text-shadow: 0 3px 22px #040a31ab;
+      }
+      .years,
+      .kicker {
+        color: var(--gold);
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        letter-spacing: 0.2em;
+        font: clamp(16px, 1.5vw, 27px) var(--latin);
+        letter-spacing: 0.17em;
+      }
+      .years {
+        margin-left: 0.44em;
+      }
+      .years svg {
+        width: clamp(74px, 7.1vw, 138px);
+        color: #ffdc96;
+      }
+      h1 {
+        line-height: 1.17;
+        margin: 0.19em 0 0.28em -0.03em;
+        font-family: Ink, 'STKaiti', 'KaiTi', var(--serif);
+        font-size: min(5.78vw, 10.6vh);
+        font-weight: 400;
+        letter-spacing: 0.02em;
+        position: relative;
+        white-space: nowrap;
+      }
+      h1 em {
+        font-style: normal;
+        background: linear-gradient(#fff8de, #ffdf99 60%, #ffc577);
+        color: transparent;
+        background-clip: text;
+        text-shadow: 0 0 25px #ffb96030;
+      }
+      #orn {
+        position: absolute;
+        right: -0.27em;
+        top: -0.08em;
+        width: 0.43em;
+        color: #ffe092;
+        filter: drop-shadow(0 0 7px #ffd278);
+      }
+      #opening {
+        font-size: clamp(16px, 1.47vw, 28px);
+        letter-spacing: 0.16em;
+        margin: 0 0 0 0.5em;
+        line-height: 1.8;
+        white-space: pre-line;
+      }
+      .gone {
+        opacity: 0 !important;
+        pointer-events: none !important;
+        transform: translateY(-9px);
+      }
+      .gone * {
+        pointer-events: none !important;
+      }
+      #nav {
+        pointer-events: none;
+        will-change: transform;
+      }
+      #skyMap {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        position: absolute;
+        inset: 0;
+      }
+      #skyMap path {
+        vector-effect: non-scaling-stroke;
+      }
+      #skyMap .base {
+        stroke: #d5e5ff75;
+        stroke-width: 1;
+        stroke-dasharray: 2 7;
+      }
+      #skyMap .lit {
+        stroke: #ffe393;
+        stroke-width: 1.4;
+        filter: drop-shadow(0 0 5px #ffc454);
+      }
+      .stop {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        width: 14px;
+        height: 14px;
+        color: #c3d6ff;
+        filter: drop-shadow(0 0 5px #80dcff);
+        opacity: 0.85;
+      }
+      .stop.done {
+        color: #ffe8a4;
+        filter: drop-shadow(0 0 6px #ffb53a);
+        width: 24px;
+        height: 24px;
+        opacity: 1;
+      }
+      #beacon {
+        --r: clamp(80px, 7.5vw, 148px);
+        position: absolute;
+        transform: translate(-50%, -50%);
+        width: var(--r);
+        height: var(--r);
+        pointer-events: auto;
+        color: var(--gold);
+        border-radius: 50%;
+        transition: opacity 0.4s;
+      }
+      #beacon:before {
+        content: '';
+        position: absolute;
+        inset: -50%;
+        background: radial-gradient(circle, #fff6b9, #ffbd50aa 9%, #ff922935 27%, transparent 66%);
+        animation: pulse 3s ease-in-out infinite;
+      }
+      #beacon .orbit,
+      #beacon .light {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .orbit {
+        animation: spin 44s linear infinite;
+        color: #ffe5a6;
+      }
+      .light {
+        filter: drop-shadow(0 0 6px #ffac32);
+        animation: pulse 3s ease-in-out infinite;
+      }
+      #beacon:hover .orbit {
+        color: white;
+      }
+      #beacon:hover .light {
+        filter: drop-shadow(0 0 14px #ffd668) brightness(1.2);
+      }
+      #goLabel {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        top: 104%;
+        white-space: nowrap;
+        letter-spacing: 0.15em;
+        color: #fff0bc;
+        font-size: clamp(15px, 1.22vw, 24px);
+        font-weight: 600;
+        text-shadow:
+          0 2px 3px #120c27,
+          0 0 14px #190f3f,
+          0 0 24px #091135;
+      }
+      #goLabel:before,
+      #goLabel:after {
+        content: '';
+        display: inline-block;
+        width: 1.45em;
+        height: 1px;
+        background: linear-gradient(to right, transparent, #ffdb89);
+        margin: 0 0.6em;
+        vertical-align: middle;
+      }
+      #goLabel:after {
+        transform: rotate(180deg);
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.8;
+          transform: scale(0.84);
+        }
+      }
+      #guide {
+        position: absolute;
+        bottom: 4.3vh;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1em;
+        font: clamp(14px, 1.06vw, 21px) var(--serif);
+        letter-spacing: 0.13em;
+        white-space: nowrap;
+        text-shadow:
+          0 0 5px #060922,
+          0 1px 12px #020820;
+      }
+      #guide:before {
+        content: '';
+        position: absolute;
+        inset: -8vh -30%;
+        background: radial-gradient(ellipse, #03102bd1, transparent 69%);
+        z-index: -1;
+        pointer-events: none;
+      }
+      #guide svg {
+        width: 1.22em;
+        color: #ffe3a0;
+      }
+      .diamond {
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        transform: rotate(45deg);
+        background: var(--gold);
+        box-shadow: 0 0 10px #ffd67f;
+        margin: 0 0.3em;
+      }
+      kbd {
+        font: inherit;
+        color: #ffe6ac;
+        display: inline-block;
+        background: #13204350;
+        border: 1px solid #ffe6ac88;
+        border-radius: 5px;
+        padding: 0.18em 0.6em;
+        margin: 0 0.65em;
+        letter-spacing: 0.1em;
+      }
+      #record {
+        top: 12.45%;
+        width: 40vw;
+        max-height: 35%;
+        overflow: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #fcd89d66 transparent;
+        pointer-events: auto;
+        padding: 1vh 12px 1vh 0;
+        text-shadow: 0 1px 9px #000b27;
+      }
+      .kicker {
+        font-size: clamp(14px, 1.15vw, 24px);
+        gap: 1em;
+      }
+      .kicker:before {
+        content: '';
+        width: 2.8em;
+        height: 1px;
+        background: var(--gold);
+      }
+      h2 {
+        font-size: clamp(30px, min(3.24vw, 5.6vh), 72px);
+        font-weight: 500;
+        letter-spacing: 0.15em;
+        margin: 0.25em 0 0.28em;
+      }
+      #record p {
+        margin: 0.15em 0;
+        line-height: 1.54;
+        font-size: clamp(16px, min(1.36vw, 2.5vh), 32px);
+        letter-spacing: 0.07em;
+        white-space: pre-line;
+      }
+      #record #blessing {
+        color: #ffe2a4;
+        margin-top: 0.58em;
+      }
+      #replay,
+      .outline {
+        border: 1px solid #ffd78273;
+        padding: 0.52em 1.1em;
+        border-radius: 22px;
+        color: var(--gold);
+        font-size: clamp(14px, 1vw, 22px);
+        letter-spacing: 0.12em;
+        background: #0a15396b;
+        transition: 0.25s;
+      }
+
+      #end,
+      #letter {
+        position: absolute;
+        top: 36%;
+        left: 50%;
+        translate: -50% -50%;
+        text-align: center;
+        width: 90%;
+        pointer-events: none;
+        text-shadow: 0 2px 20px #070e2d;
+      }
+      #end button,
+      #letter button {
+        pointer-events: auto;
+      }
+      #end .years,
+      #letter .years {
+        justify-content: center;
+      }
+      #digits {
+        font: clamp(42px, 6.6vw, 126px) var(--latin);
+        letter-spacing: 0.08em;
+        margin: 0.18em 0;
+        color: var(--cream);
+        font-variant-numeric: tabular-nums;
+      }
+      #letter {
+        top: 45.5%;
+        max-height: 90vh;
+        overflow: auto;
+        pointer-events: auto;
+        scrollbar-width: thin;
+      }
+      #letter h2 {
+        font:
+          400 clamp(50px, 6vw, 105px) Ink,
+          var(--serif);
+        color: var(--gold);
+        margin: 0.24em 0;
+      }
+      #letter p {
+        white-space: pre-line;
+        line-height: 1.8;
+        font-size: clamp(17px, min(1.49vw, 3vh), 34px);
+        letter-spacing: 0.12em;
+        margin: 1em auto;
+      }
+      #letter #signature {
+        color: #ffe2a4;
+        margin-bottom: 1.7em;
+      }
+      #editor {
+        position: absolute;
+        top: 3vh;
+        left: 50%;
+        translate: -50% 0;
+        background: #081230cc;
+        padding: 6px 12px;
+        display: flex;
+        gap: 8px;
+        border-radius: 28px;
+        font-size: 14px;
+      }
+      #editor button {
+        padding: 8px 12px;
+        border-radius: 28px;
+      }
+      #editor button.active {
+        background: var(--gold);
+        color: #171b3a;
+      }
+      #ticket {
+        background: #0e1c40;
+        color: var(--cream);
+        border: 1px solid #e0b276cc;
+        outline: 1px solid #d7ad6c66;
+        outline-offset: -10px;
+        width: min(90vw, 470px);
+        max-height: 90vh;
+        padding: 40px;
+        border-radius: 5px;
+        text-align: center;
+        box-shadow: 0 16px 95px #0008;
+      }
+      #ticket::backdrop {
+        background: #030b26af;
+        backdrop-filter: blur(6px);
+      }
+      #ticket h2 {
+        font-size: 26px;
+      }
+      #ticket .years {
+        justify-content: center;
+        font-size: 17px;
+      }
+      #ticket ol {
+        list-style: none;
+        padding: 14px 0;
+        margin: 24px 0;
+        border-block: 1px dashed #fed08470;
+      }
+      #ticket li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        letter-spacing: 0.12em;
+        line-height: 2.45;
+        color: #b2b9d2;
+      }
+      #ticket li.visited {
+        color: var(--gold);
+      }
+      #ticket time {
+        font: 14px var(--latin);
+      }
+      #fatal {
+        position: absolute;
+        background: #081438e8;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        line-height: 2;
+        letter-spacing: 0.09em;
+        padding: 12vw;
+      }
+      body.clean #hud,
+      body.clean #brand,
+      body.clean #editor,
+      body.clean #tools > :not(#clean),
+      body.clean #readLight {
+        opacity: 0;
+        pointer-events: none;
+      }
+      body.clean #hud *,
+      body.clean #tools > :not(#clean) * {
+        pointer-events: none !important;
+      }
+      body.clean #clean {
+        opacity: 0;
+      }
+      body.clean #clean:hover,
+      body.clean #clean:focus-visible {
+        opacity: 1;
+      }
+      body.clean #tools:hover #clean {
+        opacity: 0.6;
+      }
+      @media (max-aspect-ratio: 11/10) {
+        #hero {
+          left: 7%;
+          top: 17%;
+        }
+        h1 {
+          font-size: 9.9vw;
+        }
+        #opening {
+          font-size: clamp(14px, 3.6vw, 23px);
+          letter-spacing: 0.06em;
+        }
+        #horizon {
+          background-position: 65% 50%;
+        }
+        .plate {
+          background-position: 70% center;
+        }
+        #record {
+          left: 6%;
+          width: 88%;
+          top: 13%;
+          max-height: 34%;
+        }
+        #record p {
+          font-size: clamp(15px, min(4.05vw, 2.15vh), 21px);
+          line-height: 1.5;
+        }
+        #readLight {
+          background: linear-gradient(#030920ab, #030922b3 34%, transparent 68%);
+        }
+        #guide {
+          font-size: 14px;
+          gap: 0.6em;
+        }
+        #guide .desktop {
+          display: none;
+        }
+        #guide #tip {
+          font-size: 15px;
+        }
+        #beacon {
+          --r: min(16vw, 90px);
+        }
+        #goLabel {
+          font-size: 14px;
+        }
+        #goLabel:before,
+        #goLabel:after {
+          display: none;
+        }
+        #brand {
+          gap: 8px;
+        }
+        #brandEn {
+          font-size: 7px;
+        }
+        #brandName {
+          font-size: 14px;
+        }
+        #tools {
+          gap: 7px;
+        }
+        #number {
+          font-size: 14px;
+        }
+        #number i {
+          margin: 0 0.16em;
+        }
+        .icon {
+          width: 32px;
+        }
+        #editor {
+          top: auto;
+          bottom: 11%;
+          font-size: 12px;
+          white-space: nowrap;
+        }
+        #letter {
+          top: 49%;
+        }
+        #letter p {
+          font-size: 16px;
+          letter-spacing: 0.05em;
+        }
+      }
+      @media (max-height: 600px) and (orientation: landscape) {
+        #record {
+          top: 14%;
+          max-height: 46%;
+        }
+        #record p {
+          font-size: 14px;
+          line-height: 1.36;
+        }
+        #record h2 {
+          font-size: 24px;
+        }
+        #guide {
+          bottom: 3%;
+        }
+        #beacon {
+          --r: 60px;
+        }
+        #letter {
+          width: 65%;
+        }
+        #letter p {
+          margin: 0.6em auto;
+          line-height: 1.4;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="world" class="fill">
+      <div id="horizon"><div id="sky" class="plate on" style="background-image: url(art/sky.webp)"></div></div>
+      <div id="shade" class="fill"></div>
+      <div id="readLight" class="fill"></div>
+      <canvas class="fill" id="far"></canvas>
+      <canvas class="fill" id="space"></canvas>
+      <div id="night" class="fill"></div>
+      <canvas class="fill" id="fx"></canvas>
+    </div>
+    <div id="hud">
+      <section id="hero">
+        <div class="years">
+          2026
+          <svg viewBox="0 0 110 14">
+            <path d="M0 7H43M67 7H110M104 3L110 7L104 11" />
+            <path d="M55 0Q55 7 63 7Q55 7 55 14Q55 7 47 7Q55 7 55 0" fill="currentColor" />
+          </svg>
+          2027
+        </div>
+        <h1>
+          <span id="title"></span>
+          <svg id="orn" viewBox="0 0 45 50">
+            <path
+              fill="currentColor"
+              d="M26 0Q26 20 43 20Q26 20 26 40Q26 20 9 20Q26 20 26 0M7 29Q7 37 14 37Q7 37 7 46Q7 37 0 37Q7 37 7 29"
+            />
+          </svg>
+        </h1>
+        <p id="opening"></p>
+      </section>
+      <section id="record" class="gone" aria-live="polite">
+        <div class="kicker" id="date"></div>
+        <h2 id="name"></h2>
+        <button id="replay" hidden></button>
+        <p id="event"></p>
+        <p id="doing"></p>
+        <p id="mood"></p>
+        <p id="blessing"></p>
+      </section>
+      <div class="fill" id="nav">
+        <svg id="skyMap" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <path class="base" />
+          <path class="lit" />
+        </svg>
+        <button id="beacon">
+          <svg class="orbit" viewBox="-60 -60 120 120">
+            <g stroke-width=".8">
+              <circle r="46" />
+              <circle r="52" stroke-dasharray="1 5.8" />
+              <path d="M-52 0A52 52 0 0 1 0-52M52 0A52 52 0 0 1 0 52M-36-36L36-36L36 36L-36 36Z" opacity=".58" />
+              <g fill="currentColor">
+                <path
+                  d="M0-59L4-51L0-43L-4-51ZM0 59L4 51L0 43L-4 51ZM-59 0L-51 4L-43 0L-51-4ZM59 0L51 4L43 0L51-4Z"
+                />
+              </g>
+            </g>
+          </svg>
+          <svg class="light" viewBox="-60 -60 120 120">
+            <path fill="#ffca66" stroke="none" d="M-23-23L0-10L23-23L10 0L23 23L0 10L-23 23L-10 0Z" />
+            <path fill="#fffce2" stroke="#fffad0" d="M0-42Q4-5 36 0Q4 5 0 42Q-4 5-36 0Q-4-5 0-42Z" />
+          </svg>
+          <span id="goLabel"></span>
+        </button>
+      </div>
+      <div id="guide">
+        <svg class="desktop" viewBox="0 0 24 30" stroke-width="1.6">
+          <rect x="3" y="1" width="18" height="28" rx="9" />
+          <path d="M12 7V12" />
+        </svg>
+        <span class="desktop" id="mouse"></span>
+        <i class="diamond desktop"></i>
+        <span id="tip"></span>
+      </div>
+      <div id="end" class="gone">
+        <div class="years" id="waiting"></div>
+        <div id="digits"></div>
+        <button class="outline" id="skip" hidden></button>
+      </div>
+      <section id="letter" class="gone">
+        <div class="years">✧　2027　✧</div>
+        <h2 id="welcome"></h2>
+        <p id="message"></p>
+        <p id="signature"></p>
+        <button class="outline" id="again"></button>
+      </section>
+    </div>
+    <header>
+      <div id="brand">
+        <svg viewBox="0 0 76 46" stroke-width="1.6">
+          <circle cx="38" cy="21" r="14" stroke-width="1" />
+          <path
+            fill="currentColor"
+            stroke="none"
+            d="M38 0Q40 20 55 21Q40 22 38 42Q36 22 21 21Q36 20 38 0M2 10Q9 13 25 13L22 17Q6 17 2 10M9 19H21L22 23Q13 23 9 19M16 26H22L25 30Q19 30 16 26M74 10Q67 13 51 13L54 17Q70 17 74 10M67 19H55L54 23Q63 23 67 19M60 26H54L51 30Q57 30 60 26"
+          />
+        </svg>
+        <div>
+          <div id="brandName"></div>
+          <small id="brandEn"></small>
+        </div>
+      </div>
+      <div id="tools">
+        <span id="number">
+          <span id="count">00</span>
+          <i>/</i>
+          06
+        </span>
+        <button id="route" class="icon">
+          <svg viewBox="0 0 24 24">
+            <g transform="rotate(-25 12 12)">
+              <path d="M2 5H22V10A2 2 0 0 0 22 14V19H2V14A2 2 0 0 0 2 10Z" />
+              <path d="M15 6V8M15 11V13M15 16V18M6 12H11" />
+            </g>
+          </svg>
+        </button>
+        <button id="clean" class="icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M1 12Q12-4 23 12Q12 28 1 12Z" />
+            <circle cx="12" cy="12" r="4" />
+          </svg>
+        </button>
+        <button id="full" class="icon">
+          <svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M3 15V21H9M15 21H21V15" /></svg>
+        </button>
+      </div>
+    </header>
+    <div id="editor" hidden></div>
+    <dialog id="ticket">
+      <h2 id="ticketTitle"></h2>
+      <div class="years">2026　✧　2027</div>
+      <ol></ol>
+      <button id="close" class="outline"></button>
+    </dialog>
+    <div id="fatal" hidden role="alert"></div>
+    <script src="config.js"></script>
+    <script>
+      'use strict'
+      const $ = (id) => document.getElementById(id),
+        C = window.STAR_CONFIG
+      const loadScript = (url) =>
+        new Promise((ok, no) => {
+          const tag = document.createElement('script')
+          tag.src = url
+          tag.onload = ok
+          tag.onerror = no
+          document.head.appendChild(tag)
+        })
+      async function boot() {
+        if (!C || C.stations?.length !== 6) throw Error('请检查 config.js 中的引号、逗号和六站配置。')
+        const gl = $('space').getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true })
+        if (!gl)
+          throw Error(
+            '这里需要 WebGL 2 才能看见星轨。请打开浏览器的硬件加速，或换用新版 Chrome、Edge、Firefox 或 Safari。',
+          )
+        let T
+        // Three.js 官方安装指南推荐的 jsDelivr 路径。本地打开或加载过慢时使用同版离线包。
+        if (location.protocol !== 'file:' && navigator.onLine) {
+          T = await Promise.race([
+            import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js').catch(() => null),
+            new Promise((ok) => setTimeout(ok, 2400)),
+          ])
+        }
+        if (!T) {
+          await loadScript('lib/three.js')
+          T = window.RailThree
+        }
+        window.RailCore = T
+        start(T, gl)
+      }
+      function fail(e) {
+        $('fatal').hidden = false
+        $('fatal').textContent = e.message || String(e)
+      }
+      boot().catch(fail)
+      function start(T, gl) {
+        const { sin, cos, PI, sqrt, pow, max, min, abs, random } = Math,
+          tau = PI * 2
+        const W = C.words,
+          S = C.stations,
+          edit = new URLSearchParams(location.search).get('edit') === '1'
+        const dir = C.trainDirection === 'right-to-left' ? -1 : 1,
+          pad = (n) => String(n).padStart(2, '0')
+        const clamp = (x, a = 0, b = 1) => max(a, min(b, x)),
+          mix = (a, b, f) => a + (b - a) * f,
+          smooth = (t) => ((t = clamp(t)), t * t * (3 - 2 * t))
+        const zero = new Date(2027, 0, 1, 0, 0, 0).getTime()
+        let w,
+          h,
+          dpr,
+          portrait,
+          t = 0,
+          dt = 0,
+          prev = 0,
+          phase = 'idle',
+          arrived = 0,
+          changed = 0,
+          ride = 0,
+          travel = 0,
+          progress = 0,
+          zoom = 0,
+          preview = false,
+          activeSky = 'sky'
+        let targetX = 0,
+          targetY = 0,
+          px = 0,
+          py = 0,
+          energy = 0,
+          preset = clamp(+C.locomotivePreset || 1, 1, 4)
+        const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
+          scene = new T.Scene(),
+          cam = new T.PerspectiveCamera(34, 1, 0.1, 220)
+        const renderer = new T.WebGLRenderer({ canvas: $('space'), context: gl, alpha: true, antialias: true })
+        renderer.setClearColor(0, 0)
+        const far = $('far').getContext('2d'),
+          fx = $('fx').getContext('2d')
+        const body = document.body,
+          show = (id, on) => {
+            $(id).classList.toggle('gone', !on)
+            $(id).inert = !on
+          }
+        const label = (id, name) => {
+          $(id).title = name
+          $(id).setAttribute('aria-label', name)
+        }
+        document.title = C.title
+        for (const [id, val] of Object.entries({
+          brandName: W.brand,
+          brandEn: W.english,
+          opening: C.openingText,
+          mouse: W.mouse,
+          replay: W.play,
+          waiting: W.waiting,
+          welcome: W.welcome,
+          message: C.finalLetter,
+          signature: '— ' + C.signature,
+          again: W.again,
+          skip: W.skip,
+          close: W.close,
+          ticketTitle: W.route,
+        }))
+          $(id).textContent = val
+        const emphasis = document.createElement('em')
+        emphasis.textContent = C.title.slice(-2)
+        $('title').append(C.title.slice(0, -2), emphasis)
+        label('route', W.ticket)
+        label('full', W.full)
+        label('clean', W.hide)
+        for (const id of ['record', 'end', 'letter']) show(id, false)
+        const skyKeys = ['sky', 'frost', 'bloom', 'tide', 'harvest', 'lantern', 'midnight']
+        for (const k of skyKeys.slice(1)) {
+          const el = document.createElement('div')
+          el.className = 'plate'
+          el.id = k
+          el.style.backgroundImage = 'url(art/' + k + '.webp)'
+          $('horizon').appendChild(el)
+        }
+        function sky(k) {
+          k = skyKeys.includes(k) ? k : 'sky'
+          if (k === activeSky) return
+          $(k).classList.add('on')
+          $(activeSky).classList.remove('on')
+          activeSky = k
+        }
+
+        // 统一的动画色阶、冷侧光与暖轮廓光。把静态零件合并为同一批次，轮组和连杆各自动画。
+        const ink = '#13162e',
+          dark = '#19233e',
+          gold = '#efa94d',
+          shine = '#ffdf88',
+          brass = '#bd6b38',
+          red = '#a43132',
+          ivory = '#ffe7bd',
+          light = '!#ffea97'
+        const toon = new T.ShaderMaterial({
+          vertexShader:
+            'attribute vec4 paint; varying vec4 v; varying vec3 n; varying vec3 eye; void main(){v=paint;n=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);eye=-p.xyz;gl_Position=projectionMatrix*p;}',
+          fragmentShader: [
+            'varying vec4 v; varying vec3 n; varying vec3 eye;',
+            'void main(){vec3 N=normalize(n); vec3 E=normalize(eye);',
+            'float d=dot(N,normalize(vec3(.48,.88,.28)));',
+            'float a=.40+.20*smoothstep(-.47,-.35,d)+.21*smoothstep(.05,.14,d)+.15*smoothstep(.56,.64,d)+.09*d;',
+            'vec3 c=v.rgb*vec3(1.,.98,.96)*a+vec3(.025,.046,.109)*(1.-d);',
+            'float rim=pow(1.-max(0.,dot(N,E)),3.);',
+            'c+=rim*mix(vec3(.08,.22,.36),vec3(.5,.35,.17),smoothstep(-.3,.3,d));',
+            'c+=vec3(.12,.14,.16)*smoothstep(.80,.87,N.y)*(1.-smoothstep(.93,.96,N.y));',
+            'c=mix(c,v.rgb,v.a);gl_FragColor=vec4(c,1.);}',
+          ].join('\n'),
+        })
+        const outline = new T.ShaderMaterial({
+          side: T.BackSide,
+          vertexShader:
+            'void main(){vec4 p=modelViewMatrix*vec4(position,1.);vec3 n=normalMatrix*normal;p.xyz+=normalize(n)*min(.022,-p.z*.00066);gl_Position=projectionMatrix*p;}',
+          fragmentShader: 'void main(){gl_FragColor=vec4(.064,.074,.16,1.);}',
+        })
+        const add = (parent, o, x = 0, y = 0, z = 0) => {
+          parent.add(o)
+          o.position.set(x, y, z)
+          return o
+        }
+        const group = (parent, ...args) => add(parent, new T.Group(), ...args)
+        const unitBox = new T.BoxGeometry(),
+          sphere = new T.SphereGeometry(1, 20, 12),
+          flat = new T.DodecahedronGeometry(1, 0)
+        const colors = {}
+        function colorVal(c) {
+          if (!colors[c]) {
+            let col = new T.Color(c.replace('!', '')).convertLinearToSRGB()
+            colors[c] = [col.r, col.g, col.b, c.startsWith('!') ? 1 : 0]
+          }
+          return colors[c]
+        }
+        function piece(g, geo, c, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) {
+          const obj = new T.Object3D()
+          obj.position.set(x, y, z)
+          obj.scale.set(sx, sy, sz)
+          obj.rotation.set(rx, ry, rz)
+          obj.updateMatrix()
+          const a = (g.userData.batch ??= { p: [], n: [], c: [], idx: [] })
+          const pos = geo.getAttribute('position'),
+            nor = geo.getAttribute('normal'),
+            off = a.p.length / 3,
+            N = new T.Matrix3().getNormalMatrix(obj.matrix),
+            v = V(),
+            col = colorVal(c)
+          for (let i = 0; i < pos.count; i++) {
+            v.fromBufferAttribute(pos, i).applyMatrix4(obj.matrix)
+            a.p.push(v.x, v.y, v.z)
+            v.fromBufferAttribute(nor, i).applyMatrix3(N).normalize()
+            a.n.push(v.x, v.y, v.z)
+            a.c.push(...col)
+          }
+          const index = geo.index
+          for (let i = 0; i < (index ? index.count : pos.count); i++) a.idx.push(off + (index ? index.getX(i) : i))
+        }
+        function bake(g) {
+          const a = g.userData.batch
+          if (!a) return
+          const geom = new T.BufferGeometry()
+          for (const [key, arr, size] of [
+            ['position', a.p, 3],
+            ['normal', a.n, 3],
+            ['paint', a.c, 4],
+          ])
+            geom.setAttribute(key, new T.Float32BufferAttribute(arr, size))
+          geom.setIndex(a.idx)
+          g.add(new T.Mesh(geom, outline), new T.Mesh(geom, toon))
+          delete g.userData.batch
+        }
+        const box = (g, c, x, y, z, l, h, b, rz = 0, rx = 0, ry = 0) =>
+          piece(g, unitBox, c, x, y, z, l, h, b, rx, ry, rz)
+        const ball = (g, c, x, y, z, l, h = l, b = l, poly = false) =>
+          piece(g, poly ? flat : sphere, c, x, y, z, l, h, b)
+        function cyl(g, c, x, y, z, r, len, axis = 'y', r2 = r, s = 32) {
+          piece(
+            g,
+            new T.CylinderGeometry(r2, r, len, s),
+            c,
+            x,
+            y,
+            z,
+            1,
+            1,
+            1,
+            axis === 'z' ? PI / 2 : 0,
+            0,
+            axis === 'x' ? -PI / 2 : 0,
+          )
+        }
+        function ring(g, c, x, y, z, r, thick, axis = 'z') {
+          piece(
+            g,
+            new T.TorusGeometry(r, thick, 8, 40),
+            c,
+            x,
+            y,
+            z,
+            1,
+            1,
+            1,
+            axis === 'y' ? PI / 2 : 0,
+            axis === 'x' ? PI / 2 : 0,
+          )
+        }
+        function pipe(g, c, r, ...ps) {
+          const curve = new T.CatmullRomCurve3(ps.map((p) => V(...p)))
+          piece(g, new T.TubeGeometry(curve, ps.length * 4, r, 7, false), c, 0, 0, 0)
+        }
+        function shape(g, c, xy, z, d, x = 0, y = 0, angle = 0) {
+          const s = new T.Shape(xy.map(([a, b]) => new T.Vector2(a, b)))
+          piece(g, new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }), c, x, y, z, 1, 1, 1, 0, angle, 0)
+        }
+        function star(g, x, y, z, r, c = shine, front = false, points = 4) {
+          const xy = []
+          for (let i = 0; i < points * 2; i++) {
+            let a = (i * PI) / points,
+              l = i % 2 ? r * 0.32 : r
+            xy.push([sin(a) * l, cos(a) * l])
+          }
+          shape(g, c, xy, z, 0.045, x, y, front ? PI / 2 : 0)
+        }
+        function glowMap() {
+          const m = document.createElement('canvas')
+          m.width = m.height = 128
+          let c = m.getContext('2d'),
+            r = c.createRadialGradient(64, 64, 0, 64, 64, 64)
+          for (const [f, a] of [
+            [0, 1],
+            [0.1, 0.8],
+            [0.27, 0.38],
+            [0.55, 0.13],
+            [1, 0],
+          ])
+            r.addColorStop(f, 'rgba(255,255,255,' + a + ')')
+          c.fillStyle = r
+          c.fillRect(0, 0, 128, 128)
+          return new T.CanvasTexture(m)
+        }
+        const haloMap = glowMap()
+        function glow(g, x, y, z, size, c = '#ffac32', opacity = 0.5) {
+          let o = add(
+            g,
+            new T.Sprite(
+              new T.SpriteMaterial({
+                map: haloMap,
+                color: c,
+                depthWrite: false,
+                transparent: true,
+                blending: T.AdditiveBlending,
+                opacity,
+              }),
+            ),
+            x,
+            y,
+            z,
+          )
+          o.scale.setScalar(size)
+          return o
+        }
+        function wheel(g, x, r, z, spokes = 8) {
+          const hub = group(g, x, r + 0.035, z),
+            side = Math.sign(z)
+          cyl(hub, ink, 0, 0, 0, r, 0.165, 'z')
+          cyl(hub, '#612735', 0, 0, side * 0.086, r * 0.85, 0.045, 'z')
+          cyl(hub, dark, 0, 0, side * 0.11, r * 0.69, 0.034, 'z')
+          ring(hub, brass, 0, 0, side * 0.131, r * 0.82, r * 0.065)
+          ring(hub, shine, 0, 0, side * 0.113, r * 0.96, 0.017)
+          for (let i = 0; i < spokes / 2; i++)
+            box(hub, red, 0, 0, side * 0.14, r * 1.48, r * 0.16, 0.046, (i * tau) / spokes)
+          cyl(hub, gold, 0, 0, side * 0.17, r * 0.28, 0.065, 'z')
+          cyl(hub, ink, 0, 0, side * 0.21, r * 0.13, 0.03, 'z')
+          bake(hub)
+          ;(g.userData.wheels ??= []).push({ hub, r })
+        }
+        const themes = [
+          ['#28516b', '#142b49', '#b63734', '#ffc25c'],
+          ['#3a907f', '#123f47', '#c47f39', '#64ffdc'],
+          ['#b03642', '#5b2338', '#cc7338', '#ff896a'],
+          ['#ece3c7', '#344470', '#367da1', '#88e1ff'],
+        ]
+        function engine(id) {
+          const g = new T.Group(),
+            [paint, edge, trim, spark] = themes[id - 1]
+          const cabin = -2.36,
+            front = 2.86
+          // 厚车架、撞板、前导轮与三对主动轮
+          box(g, ink, -0.08, 0.94, 0, 6.92, 0.39, 1.7)
+          box(g, trim, -0.08, 1.13, 0, 7.12, 0.23, 2.02)
+          box(g, shine, -0.08, 1.255, 0, 7.13, 0.05, 2.06)
+          for (const side of [-1, 1]) {
+            for (let i = 0; i < 3; i++) wheel(g, -2.65 + i * 1.48, 0.715, side * 0.81, 12)
+            for (let i = 0; i < 2; i++) wheel(g, 1.58 + i * 1.06, 0.48, side * 0.795)
+            const rod = group(g, -1.17, 0.72, side * 1.06)
+            box(rod, brass, 0, 0, 0, 3.45, 0.17, 0.09)
+            box(rod, shine, 0, 0.025, side * 0.05, 3.46, 0.056, 0.038)
+            for (let i = -1; i <= 1; i++) cyl(rod, ivory, 1.48 * i, 0, side * 0.055, 0.115, 0.096, 'z')
+            bake(rod)
+            ;(g.userData.rods ??= []).push(rod)
+            cyl(g, edge, 1.61, 0.95, side * 0.95, 0.264, 1.05, 'x')
+            for (const x of [1.13, 2.06]) cyl(g, gold, x, 0.95, side * 0.95, 0.27, 0.065, 'x')
+            box(g, gold, 0.87, 0.76, side * 1.07, 1.22, 0.085, 0.08, 0.23)
+            for (let i = 0; i < 3; i++) {
+              box(g, edge, -3.55, 0.41 + i * 0.25, side, 0.46, 0.085, 0.48)
+              box(g, gold, -3.55, 0.43 + i * 0.25, side * 1.22, 0.46, 0.03, 0.045)
+            }
+          }
+          box(g, red, 3.44, 1.035, 0, 0.24, 0.39, 2.36)
+          box(g, gold, 3.56, 1.18, 0, 0.04, 0.042, 2.35)
+          for (const s of [-1, 1]) {
+            cyl(g, ink, 3.62, 1, s * 0.75, 0.18, 0.25, 'x')
+            cyl(g, brass, 3.77, 1, s * 0.75, 0.19, 0.05, 'x')
+            box(g, brass, 3.74, 0.23, s * 0.63, 0.17, 0.13, 1.37, 0, 0, -s * 0.32)
+          }
+          for (let i = -6; i <= 6; i++)
+            pipe(
+              g,
+              i % 3 ? red : gold,
+              0.052,
+              [3.38, 0.89, i * 0.16],
+              [3.55, 0.55, i * 0.188],
+              [3.99 - abs(i) * 0.068, 0.23, i * 0.208],
+            )
+          // 驾驶室、带弧顶的窗、铆钉和外廊
+          box(g, paint, cabin, 2.23, 0, 2.06, 1.94, 1.92)
+          box(g, edge, cabin, 1.63, 0, 2.14, 0.69, 2.03)
+          for (const s of [-1, 1]) {
+            const z = s * 1.015
+            for (const dx of [-0.47, 0.41]) {
+              let x = cabin + dx
+              for (const [a, c] of [
+                [0, brass],
+                [0.05, shine],
+                [0.087, light],
+              ]) {
+                box(g, c, x, 2.465, z + s * a, 0.765 - 1.85 * a, 0.79 - a, 0.067)
+                cyl(g, c, x, 2.84, z + s * a, 0.382 - 1 * a, 0.07, 'z')
+              }
+              box(g, brass, x, 2.64, z + s * 0.14, 0.045, 1.04, 0.04)
+              box(g, brass, x, 2.81, z + s * 0.14, 0.61, 0.05, 0.04)
+              glow(g, x, 2.56, z + s * 0.19, 2.1, '#ff9438', 0.5)
+            }
+            for (const x of [-3.36, -1.31]) {
+              box(g, gold, x, 2.29, z, 0.083, 2.06, 0.09)
+              cyl(g, shine, x, 3.3, z, 0.085, 0.12)
+            }
+            for (const y of [1.46, 1.93, 2.06, 3.23]) box(g, gold, cabin, y, z, 2.15, 0.05, 0.08)
+            star(g, cabin, 1.7, z + s * 0.058, 0.22, shine)
+            for (const m of [-1, 1])
+              for (let j = 0; j < 2; j++)
+                box(g, gold, cabin + m * 0.54, 1.72 - j * 0.1, z + s * 0.055, 0.66 - j * 0.2, 0.041, 0.052)
+            box(g, light, -1.306, 2.66, s * 0.65, 0.05, 0.95, 0.42)
+          }
+          // 圆弧车顶
+          for (let j = -5; j <= 5; j++) {
+            const z = j * 0.227,
+              y = 3.56 - 0.151 * z * z
+            box(g, edge, cabin, y, z, 2.58, 0.155, 0.259, 0, Math.atan(0.302 * z))
+            for (const x of [cabin - 1.25, cabin + 1.25])
+              box(g, gold, x, y + 0.04, z, 0.085, 0.13, 0.26, 0, Math.atan(0.302 * z))
+          }
+          for (const s of [-1, 1]) {
+            box(g, brass, cabin, 3.332, s * 1.25, 2.68, 0.14, 0.102)
+            box(g, shine, cabin, 3.4, s * 1.25, 2.68, 0.04, 0.12)
+          }
+          box(g, paint, cabin, 3.69, 0, 1.47, 0.21, 0.76)
+          box(g, gold, cabin, 3.797, 0, 1.57, 0.074, 0.86)
+          for (let j = -2; j <= 2; j++) box(g, light, cabin + j * 0.262, 3.68, 0.39, 0.17, 0.095, 0.025)
+          // 锅炉、腰线和蒸汽管
+          cyl(g, paint, 0.73, 2.03, 0, 0.87, 4.22, 'x', 0.87, 48)
+          cyl(g, edge, 2.5, 2.03, 0, 0.908, 0.81, 'x')
+          for (const x of [-1.21, -0.47, 0.37, 1.31, 2.1, 2.81]) {
+            cyl(g, brass, x, 2.03, 0, 0.928, 0.118, 'x')
+            cyl(g, shine, x + 0.022, 2.03, 0, 0.934, 0.043, 'x')
+          }
+          for (const s of [-1, 1]) {
+            pipe(
+              g,
+              gold,
+              0.044,
+              [-1.44, 2.43, s * 0.91],
+              [1.3, 2.43, s * 0.91],
+              [2.67, 2.43, s * 0.91],
+              [2.89, 2.31, s * 0.87],
+              [2.96, 1.41, s * 0.85],
+            )
+            pipe(
+              g,
+              brass,
+              0.091,
+              [-1.21, 1.55, s * 0.91],
+              [0.29, 1.55, s * 0.91],
+              [1.3, 1.6, s * 0.91],
+              [1.76, 1.28, s * 0.93],
+            )
+            for (let j = 0; j < 9; j++) cyl(g, shine, -1.11 + j * 0.44, 1.31, s * 1.03, 0.035, 0.038, 'z', 0.035, 8)
+            for (let j = 0; j < 4; j++) box(g, brass, -0.94 + j * 0.92, 2.35, s * 0.922, 0.063, 0.22, 0.068)
+            cyl(g, brass, 0.12, 2.1, s * 0.95, 0.24, 0.06, 'z')
+            cyl(g, edge, 0.12, 2.1, s * 0.99, 0.199, 0.06, 'z')
+            star(g, 0.12, 2.1, s * 1.03, 0.17, light)
+            if (id === 2 || id === 4) {
+              for (let j = 0; j < 4; j++)
+                shape(
+                  g,
+                  j % 2 ? shine : ivory,
+                  [
+                    [0, 0],
+                    [-1.53 + j * 0.18, 0.62 - j * 0.05],
+                    [-1.13 + j * 0.2, 0.23],
+                    [-0.22, -0.1],
+                  ],
+                  s * 1.06,
+                  0.085,
+                  1.87,
+                  2.05 - j * 0.138,
+                )
+            }
+          }
+          for (const [x, r, l] of [
+            [-0.65, 0.33, 0.48],
+            [0.73, 0.286, 0.32],
+          ]) {
+            cyl(g, edge, x, 2.94, 0, r + 0.078, 0.22)
+            cyl(g, brass, x, 2.94 + l / 2, 0, r, l)
+            ball(g, gold, x, 2.94 + l, 0, r, 0.21, r)
+            cyl(g, shine, x, 3.06, 0, r + 0.018, 0.07)
+          }
+          // 烟囱与各式顶饰
+          const chim = id === 4 ? 1.62 : 1.975,
+            high = [3.98, 3.75, 4.13, 3.72][id - 1]
+          for (const x of id === 4 ? [chim, 2.33] : [chim]) {
+            const r = id === 4 ? 0.25 : 0.37
+            cyl(g, brass, x, 2.93, 0, r + 0.082, 0.22, 'y', r)
+            cyl(g, edge, x, (high + 2.84) / 2, 0, r * 0.67, high - 2.84, 'y', r * 0.89)
+            cyl(g, paint, x, high - 0.25, 0, r * 0.75, 0.49, 'y', r * 1.31)
+            for (const [y, u] of [
+              [3.11, 0.81],
+              [high - 0.41, 0.94],
+              [high - 0.1, 1.33],
+              [high, 1.35],
+            ])
+              cyl(g, gold, x, y, 0, r * u, 0.087)
+            cyl(g, ink, x, high + 0.048, 0, r * 1.14, 0.014)
+          }
+          if (id === 3) {
+            for (let j = -2; j <= 2; j++) {
+              cyl(g, gold, cabin + j * 0.33, 3.975, 0, 0.165, 0.4 - abs(j % 2) * 0.1, 'y', 0.015, 6)
+              ball(g, light, cabin + j * 0.33, 4.17 - abs(j % 2) * 0.04, 0, 0.07)
+            }
+          }
+          if (id === 2) {
+            cyl(g, paint, cabin, 3.99, 0, 0.54, 0.8, 'y', 0, 8)
+            ball(g, shine, cabin, 4.4, 0, 0.105)
+          }
+          // 环形舱门、星徽、前照灯及两盏小灯
+          cyl(g, ink, front + 0.08, 2.03, 0, 0.89, 0.22, 'x')
+          cyl(g, edge, front + 0.21, 2.03, 0, 0.78, 0.14, 'x')
+          for (const [r, c] of [
+            [0.842, shine],
+            [0.68, brass],
+            [0.513, gold],
+            [0.455, brass],
+          ])
+            ring(g, c, 3.144, 2.03, 0, r, r > 0.7 ? 0.056 : 0.026, 'x')
+          for (let j = 0; j < 14; j++)
+            cyl(
+              g,
+              gold,
+              3.125,
+              2.03 + 0.748 * sin((j * tau) / 14),
+              0.748 * cos((j * tau) / 14),
+              0.036,
+              0.11,
+              'x',
+              0.036,
+              7,
+            )
+          star(g, 3.16, 2.03, 0, 0.45, light, true, id === 3 ? 6 : 4)
+          glow(g, 3.235, 2.03, 0, 1.68, spark, 0.5)
+          for (const [x, y, z, r] of [
+            [3.02, 3.035, 0, 0.295],
+            [3.39, 1.51, 0.93, 0.155],
+            [3.39, 1.51, -0.93, 0.155],
+          ]) {
+            cyl(g, brass, x - 0.07, y, z, r * 1.18, 0.44, 'x')
+            cyl(g, shine, x + 0.15, y, z, r, 0.06, 'x')
+            ball(g, '!#fffddd', x + 0.18, y, z, 0.092, r * 0.846, r * 0.846)
+            glow(g, x + 0.35, y, z, r * 11, spark, 0.88)
+            glow(g, x + 0.31, y, z, r * 5, '#ffdc70', 0.95)
+          }
+          g.userData.stack = V(chim, high, 0)
+          g.userData.lamp = V(3.33, 3.035, 0)
+          bake(g)
+          return g
+        }
+        let train = engine(preset)
+        scene.add(train)
+
+        // 空间轨道按近似弧长取样，前方弯入镜头，后方消失在云里。
+        function path(u, z = 0, y = 0) {
+          const a = clamp(u - 2, 0, 12),
+            tail = max(u - 14, 0),
+            b = min(0, u + 1),
+            q = max(0, -u - 9)
+          const ang = 0.764 + -0.044 * min(12, a) + 0.061 * max(-8, b) - 0.16 * sin(q * 0.18)
+          const x = 0.722 * u + 0.012 * a * a + 0.287 * tail - 0.016 * max(-8, b) ** 2 - 0.221 * q
+          const depth =
+            0.692 * u -
+            0.018 * a * a -
+            0.432 * tail +
+            0.024 * max(-8, b) ** 2 +
+            0.456 * q +
+            0.96 * max(0, 1 - cos(q * 0.18))
+          return V(
+            dir * (x - z * sin(ang)),
+            y +
+              0.045 * sin(u * 0.46) -
+              0.038 * u +
+              0.152 * sin(u * 0.22) +
+              0.018 * a * a +
+              1.48 * (1 - Math.exp(-tail * 0.23)) +
+              0.16 * min(1, q / 15) * cos(u * 0.37),
+            depth + z * cos(ang),
+          )
+        }
+        let offset = 0,
+          build = 0,
+          focusZ = 19,
+          trainY = 0,
+          runTime = 0
+        const ground = group(scene),
+          cars = []
+        const lines = [],
+          frontLight = { value: 4.6 },
+          shimmer = { value: 0 }
+        function weave(m) {
+          // 让两条光轨从星尘中延伸，远端只留下淡淡的导引线。
+          m.transparent = true
+          m.onBeforeCompile = (shader) => {
+            shader.uniforms.reach = frontLight
+            shader.uniforms.shimmer = shimmer
+            shader.vertexShader =
+              'varying float ahead;\n' +
+              shader.vertexShader.replace(
+                '#include <project_vertex>',
+                [
+                  '#include <project_vertex>',
+                  'vec4 localP=vec4(transformed,1.);',
+                  '#ifdef USE_INSTANCING',
+                  'localP=instanceMatrix*localP;',
+                  '#endif',
+                  'ahead=(modelMatrix*localP).x*' + dir + '.0;',
+                ].join('\n'),
+              )
+            shader.fragmentShader =
+              'varying float ahead; uniform float reach,shimmer;\n' +
+              shader.fragmentShader.replace(
+                '#include <opaque_fragment>',
+                [
+                  'float edge=ahead-reach;',
+                  'float dust=fract(sin(dot(floor(gl_FragCoord.xy/2.),vec2(12.9898,78.233)))*43758.54);',
+                  'float fade=smoothstep(-1.3,3.2,edge+dust*.82);',
+                  'diffuseColor.a*=1.-fade*.77;',
+                  'outgoingLight+=vec3(1.,.56,.16)*shimmer*exp(-edge*edge*.87);',
+                  '#include <opaque_fragment>',
+                ].join('\n'),
+              )
+          }
+          return m
+        }
+        function rail(z, r, col, y = 0, alpha = 1) {
+          const ps = []
+          for (let i = -158; i <= 94; i++) ps.push(path(i * 0.56, z, y))
+          const m = new T.MeshBasicMaterial({
+            color: col,
+            transparent: alpha < 1,
+            opacity: alpha,
+            depthWrite: alpha === 1,
+            blending: alpha === 1 ? T.NormalBlending : T.AdditiveBlending,
+          })
+          const obj = add(
+            ground,
+            new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(ps), 380, r, 7, false), weave(m)),
+          )
+          if (alpha < 1) lines.push([obj, alpha])
+        }
+        for (let side of [-1, 1]) {
+          const z = side * 0.81
+          rail(z, 0.104, '#402d46', -0.099)
+          rail(z, 0.083, '#ea834e', -0.062)
+          rail(z, 0.055, '#fff5b8', 0.013)
+          rail(z, 0.123, '#ff9830', -0.02, 0.23)
+          rail(z, 0.237, '#ff9d43', -0.01, 0.075)
+          rail(z, 0.43, '#ffad3e', -0.04, 0.046)
+          rail(side * 1.24, 0.014, '#ffcb7b', -0.06, 0.84)
+          rail(side * 1.38, 0.01, '#99e7ff', -0.11, 0.56)
+        }
+        const ties = new T.InstancedMesh(unitBox, new T.MeshBasicMaterial({ color: '#644665' }), 224)
+        const trimTies = new T.InstancedMesh(unitBox, new T.MeshBasicMaterial({ color: '#ffbd76' }), 224)
+        weave(ties.material)
+        weave(trimTies.material)
+        ground.add(ties, trimTies)
+        const helper = new T.Object3D()
+        function bindRails() {
+          for (let i = 0; i < 224; i++) {
+            const u = (i - 138) * 0.574 - (travel % 0.574),
+              p = path(u, 0, -0.18),
+              a = path(u + 0.01).sub(path(u))
+            helper.position.copy(p)
+            helper.rotation.y = -Math.atan2(a.z, a.x)
+            helper.scale.set(0.189, 0.117, 2.57)
+            helper.updateMatrix()
+            ties.setMatrixAt(i, helper.matrix)
+            helper.position.y += 0.062
+            helper.scale.set(0.12, 0.014, 2.57)
+            helper.updateMatrix()
+            trimTies.setMatrixAt(i, helper.matrix)
+          }
+          ties.instanceMatrix.needsUpdate = trimTies.instanceMatrix.needsUpdate = true
+        }
+        function points(parent, n, size = 1) {
+          const geometry = new T.BufferGeometry(),
+            data = new Float32Array(n * 3),
+            rgba = new Float32Array(n * 4)
+          geometry.setAttribute('position', new T.BufferAttribute(data, 3).setUsage(T.DynamicDrawUsage))
+          geometry.setAttribute('tint', new T.BufferAttribute(rgba, 4).setUsage(T.DynamicDrawUsage))
+          const mat = new T.ShaderMaterial({
+            uniforms: { scale: { value: size } },
+            transparent: true,
+            depthWrite: false,
+            blending: T.AdditiveBlending,
+            vertexShader:
+              'attribute vec4 tint;uniform float scale;varying vec3 c;void main(){vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=clamp(scale*tint.w/max(1.,-p.z),1.,66.);c=tint.xyz;}',
+            fragmentShader:
+              'varying vec3 c;void main(){vec2 p=gl_PointCoord*2.-1.;float d=dot(p,p);gl_FragColor=vec4(c,clamp(exp(-d*26.)+.31*exp(-4.*d),0.,1.));}',
+          })
+          mat.blending = T.CustomBlending
+          mat.blendSrc = T.SrcAlphaFactor
+          mat.blendDst = T.OneFactor
+          mat.blendSrcAlpha = T.ZeroFactor
+          mat.blendDstAlpha = T.OneFactor
+          const o = add(parent, new T.Points(geometry, mat))
+          o.frustumCulled = false
+          function set(i, p, c, s, a = 1) {
+            data[i * 3] = p.x
+            data[i * 3 + 1] = p.y
+            data[i * 3 + 2] = p.z
+            rgba[i * 4] = c[0] * a
+            rgba[i * 4 + 1] = c[1] * a
+            rgba[i * 4 + 2] = c[2] * a
+            rgba[i * 4 + 3] = s
+          }
+          return {
+            o,
+            set,
+            commit(k) {
+              geometry.attributes.position.needsUpdate = true
+              geometry.attributes.tint.needsUpdate = true
+              mat.uniforms.scale.value = k
+            },
+          }
+        }
+        const motes = points(ground, 2000),
+          dust = Array.from({ length: 2000 }, () => [random(), random(), random(), random(), random()])
+        function glitter() {
+          const flame = colorVal(themes[preset - 1][3]),
+            stack = train.userData.stack.clone().applyMatrix4(train.matrix)
+          for (let i = 0; i < dust.length; i++) {
+            const [a, b, c, d, e] = dust[i],
+              side = i % 2 ? 1 : -1
+            let p,
+              s = 2.5 + pow(c, 4) * 11.6,
+              k = 1,
+              cc = i % 6 ? [1, 0.65, 0.24] : [0.32, 0.78, 1]
+            if (i < 1350) {
+              const u = ((a * 37 + travel * 0.92 + t * 0.46) % 37) - 23
+              const f = (d - 0.5) * (0.25 + e * 1.44),
+                wobble = sin(a * 199 + t) * 0.24
+              const form = clamp((u - 3) / 7),
+                power = clamp(1 - form * (1 - energy) * 0.83)
+              p = path(
+                u,
+                side * (0.865 + f + 0.22 * sin(u * 1.1 + t * 0.6) + form * wobble * 2),
+                f * sin(u * 1.4 + t) + wobble + pow(b, 5) * 1.1 + (1 - power) * 1.45 * b,
+              )
+              k = (0.62 + 0.38 * sin(c * 100 + t * 2.1)) * power
+              if (i < 260) {
+                const a1 = (a + t * 0.44) % 1
+                p = path(3.8 + build * 7 + a1 * 3, side * (0.82 + sin(a * 53 + t) * b * a1), 0.045 + b * a1 * 0.83)
+                s += energy * 3
+                k = (0.38 + 0.62 * energy) * (1 - a1)
+              }
+            } else if (i < 1660) {
+              const f = (a + t * (preset === 3 ? 0.38 : 0.25)) % 1,
+                ang = c * tau + t * 3,
+                r = 0.13 + f * 0.59
+              p = V(
+                stack.x + dir * (r * cos(ang) - f * f * 7.2),
+                stack.y + f * 2 + r * sin(ang) * f,
+                stack.z + r * sin(ang) - f * 3,
+              )
+              if (preset === 2) {
+                const u = f * 21 + t * 2
+                p.y += sin(u) * 0.3
+                p.z += cos(u) * 0.43
+                s *= 1.25
+              }
+              if (preset === 3) {
+                p.y += f * 1.58 * b
+                p.x += dir * (b - 0.5) * f * 3.4
+                s *= 0.7
+              }
+              if (preset === 4 && i % 2 === 0) {
+                p.x += dir * 0.52
+                p.z += 0.48
+                p.y += 0.3 * sin(8 * f)
+              }
+              k = (1 - f) * 0.86
+              cc = i % 3 ? flame : [1, 0.93, 0.64]
+            } else {
+              const u = ((a * 33 + travel) % 33) - 23,
+                theta = t * (preset === 2 ? 2.2 : 1.3) + b * tau + u * 0.8
+              p = path(u, 1.52 * cos(theta), 1.3 + 1.58 * sin(theta))
+              s *= 1.32
+              cc = i % 2 ? flame : [0.54, 0.83, 1]
+              k = 0.15 + 0.48 * d
+            }
+            motes.set(i, p, cc, s, k)
+          }
+          motes.commit(dpr * h * 0.031)
+        }
+        function place(g, u, raise = 0) {
+          const p = path(u),
+            a = path(u + 0.02).sub(p)
+          g.position.copy(p)
+          g.position.y += trainY + raise
+          g.scale.z = dir * abs(g.scale.z)
+          g.rotation.order = 'YXZ'
+          g.rotation.y = -Math.atan2(a.z, a.x)
+          g.rotation.z = Math.atan2(a.y, Math.hypot(a.x, a.z)) + 0.009 * sin(t * 1.8 + u)
+          g.updateMatrix()
+          for (const { hub, r } of g.userData.wheels || []) hub.rotation.z = -travel / r
+          for (const rod of g.userData.rods || []) {
+            rod.position.x = -1.17 + 0.38 * cos(travel / 0.715)
+            rod.position.y = 0.76 - 0.38 * sin(travel / 0.715)
+          }
+        }
+        function moveWorld() {
+          const n = progress,
+            ratio = w / h
+          const span = 0.45
+          const dist = max(18.3 + min(n, 1) * 7.95, (8.05 + 3.68 * n) / ratio / 0.452, n > 0 ? n * 3.1 : 0)
+          focusZ = dist * (1 + 0.34 * zoom + 0.08 * ride)
+          const center = dir * (mix((0.5 - span) * 10, 0, clamp(n)) - (n * 1.54 + 0.6 * min(n, 1))) + 0.18 * px
+          const accent = portrait ? 0.178 : 0.172 + 0.018 * min(n, 1)
+          const lookY =
+            focusZ *
+            (accent + 0.009 * zoom + 0.09 * (phase === 'fireworks' ? smooth((t - changed) / 3.2) : 0) + 0.009 * py)
+          cam.position.set(
+            center + (px * 0.052 + dir * ride * 0.15) * focusZ,
+            lookY + focusZ * (0.161 - 0.089 * min(n, 1) + py * 0.018),
+            focusZ,
+          )
+          cam.lookAt(center, lookY, 0)
+          cam.updateMatrixWorld()
+          offset = ride * 2.16 + 0.14 * sin(t * 0.62) + 0.24 * min(n, 1)
+          trainY = 0.11 * sin(t * 1.45) + ride * 0.51 * sin(runTime * 5.1)
+          build += (max(ride * 1.6, energy, zoom * 0.83) - build) * (1 - Math.exp(-dt * 3.4))
+          frontLight.value = 3.55 + build * 6.67 + sin(t * 1.44) * 0.21 + offset * 0.64
+          shimmer.value = 0.22 + build * 0.41
+          ground.position.y = trainY
+          bindRails()
+          place(train, offset)
+          for (let i = 0; i < cars.length; i++) {
+            const car = cars[i],
+              f = smooth((t - car.userData.birth) / 0.98)
+            car.scale.setScalar(0.015 + 0.985 * f)
+            place(car, offset - 5.95 - i * 4.31 - (1 - f) * 2, (1 - f) * 1.45)
+            car.userData.animate?.(t, f)
+          }
+          for (const [o, v] of lines) o.material.opacity = v * (0.82 + 0.36 * energy + 0.08 * sin(t * 1.6))
+          glitter()
+          renderer.render(scene, cam)
+        }
+        function screen(v) {
+          v.project(cam)
+          return { x: (v.x + 1) * 0.5 * w, y: (1 - v.y) * 0.5 * h }
+        }
+        function point(v) {
+          return screen(v.clone().applyMatrix4(train.matrix))
+        }
+        const skyDots = Array.from({ length: 260 }, () => [random(), random(), random(), random(), random()])
+        function flash(c, x, y, r, col, a = 1) {
+          c.save()
+          c.translate(x, y)
+          c.fillStyle = col
+          c.globalAlpha = a
+          c.shadowColor = col
+          c.shadowBlur = r * 1.6
+          c.beginPath()
+          c.moveTo(0, -r)
+          c.quadraticCurveTo(r * 0.07, -r * 0.09, r * 0.79, 0)
+          c.quadraticCurveTo(r * 0.07, r * 0.09, 0, r)
+          c.quadraticCurveTo(-r * 0.07, r * 0.09, -r * 0.79, 0)
+          c.quadraticCurveTo(-r * 0.07, -r * 0.09, 0, -r)
+          c.fill()
+          c.restore()
+        }
+        function diffuse(c, x, y, r, col, a) {
+          const g = c.createRadialGradient(x, y, 0, x, y, r)
+          g.addColorStop(0, col)
+          g.addColorStop(1, col + '00')
+          c.globalAlpha = a
+          c.fillStyle = g
+          c.fillRect(x - r, y - r, r * 2, r * 2)
+          c.globalAlpha = 1
+        }
+        function paintSky() {
+          far.clearRect(0, 0, w, h)
+          fx.clearRect(0, 0, w, h)
+          $('horizon').style.transform =
+            'translate(' + (-px * w * 0.012 - dir * ride * w * 0.01) + 'px,' + -py * h * 0.013 + 'px)'
+          $('nav').style.transform = 'translate(' + px * -7 + 'px,' + py * -6 + 'px)'
+          for (let i = 0; i < skyDots.length; i++) {
+            const [a, b, c, d, e] = skyDots[i],
+              x = a * w - px * (5 + 18 * c) + sin(t * 0.34 + c * 35) * 6,
+              y = b * h * 0.73 - py * (5 + 14 * c)
+            const bright = 0.43 + 0.38 * sin(t * (0.64 + d * 1.8) + e * 45)
+            if (i < 33) flash(far, x, y, ((2 + 4 * d) * h) / 870, i % 3 ? '#ffefa6' : '#acefff', bright)
+            else {
+              far.globalAlpha = bright
+              far.fillStyle = i % 2 ? '#ffe1ac' : '#acf4ff'
+              far.beginPath()
+              far.arc(x, y, 0.4 + d, 0, tau)
+              far.fill()
+            }
+          }
+          far.globalAlpha = 1
+          // 流星雨与不同深度的悬浮微光
+          for (let i = 0; i < 3; i++) {
+            const age = (t + i * 4.6) % 13.8
+            if (age > 1.85) continue
+            let x = w * (0.57 + 0.169 * i - 0.18 * age),
+              y = h * (0.046 + 0.06 * i + 0.16 * age),
+              l = 0.099 * w
+            const g = far.createLinearGradient(x, y, x + l, y - l * 0.485)
+            g.addColorStop(0, '#fff6c9')
+            g.addColorStop(1, '#ffac4700')
+            far.globalAlpha = sin((PI * age) / 1.85)
+            far.strokeStyle = g
+            far.lineWidth = 1.3
+            far.beginPath()
+            far.moveTo(x, y)
+            far.lineTo(x + l, y - l * 0.485)
+            far.stroke()
+            flash(far, x, y, 5, '#fff3ba', far.globalAlpha)
+          }
+          far.globalAlpha = 1
+          const lamp = point(train.userData.lamp),
+            stack = point(train.userData.stack),
+            unit = (h / focusZ) * 1.56
+          const sx = stack.x,
+            sy = stack.y
+          // 一缕由浅金到淡紫色的蒸汽，随车速消散
+          far.save()
+          far.globalCompositeOperation = 'screen'
+          for (let i = 36; i >= 0; i--) {
+            const u = (i / 37 + t * 0.237) % 1,
+              ang = u * 8 + t * 0.7
+            const x = sx - dir * unit * (u * u * 7.1 + u * 0.6 + sin(ang) * u * 0.46),
+              y = sy - unit * (u * 2.16 + 0.18 * sin(u * 11 + t) * u + 0.12)
+            const r = unit * (0.21 + 0.91 * u) * (0.92 + 0.21 * sin(i * 47))
+            diffuse(far, x, y, r, i % 4 ? '#e7c4ff' : '#ffda9c', 0.21 * (1 - u))
+          }
+          far.restore()
+          fx.save()
+          fx.globalCompositeOperation = 'lighter'
+          const lx = lamp.x,
+            ly = lamp.y
+          const ray = fx.createLinearGradient(lx, ly, lx + dir * unit * 5, ly)
+          ray.addColorStop(0, '#ffd0664a')
+          ray.addColorStop(1, '#ffdec000')
+          fx.fillStyle = ray
+          fx.beginPath()
+          fx.moveTo(lx, ly - unit * 0.14)
+          fx.lineTo(lx + dir * unit * 5, ly - unit * 0.74)
+          fx.lineTo(lx + dir * unit * 5, ly + unit * 1.67)
+          fx.lineTo(lx, ly + unit * 0.14)
+          fx.fill()
+          flash(fx, lx, ly, unit * 0.39, '#fff2b6', 0.78)
+          for (let j = 0; j < 56; j++) {
+            const [a, b, c, d, e] = skyDots[j],
+              x = (((a * 1.3 + t * 0.008 * dir + 5) % 1.22) - 0.1) * w - px * c * 41,
+              y = (1.08 - ((b + t * (0.022 + d * 0.012)) % 1) * 0.56) * h - py * 23
+            const r = c * c * 6 + 2
+            diffuse(fx, x, y, r * 1.56, j % 4 ? '#ffd467' : '#74dfff', 0.3 + 0.29 * sin(d * t * 1.6 + e * 67))
+            if (j % 4 === 0) flash(fx, x, y, r * 1.4, '#ffe2a1', 0.52 + 0.32 * sin(t + d * 72))
+          }
+          fx.restore()
+        }
+
+        const nodes = S.map(() => {
+          const el = document.createElement('div')
+          el.className = 'stop'
+          el.innerHTML =
+            '<svg viewBox="-10 -10 20 20"><path d="M0-9Q1-1 8 0Q1 1 0 9Q-1 1-8 0Q-1-1 0-9" fill="currentColor"/><circle r="9" opacity=".55" stroke-width="1"/></svg>'
+          $('nav').appendChild(el)
+          return el
+        })
+        function nav() {
+          const coords = portrait
+            ? [
+                [79, 50],
+                [62, 54],
+                [46, 47],
+                [32, 55],
+                [20, 47],
+                [11, 54],
+              ]
+            : [
+                [74, 43],
+                [63.4, 32],
+                [69.7, 19.2],
+                [58.7, 13.7],
+                [54.5, 23.5],
+                [44, 15.2],
+              ]
+          if (!portrait) coords[5] = [46, 14.6]
+          const draw = (arr) => (arr.length ? 'M' + arr.map((x) => x.join(' ')).join('L') : '')
+          $('skyMap').firstElementChild.setAttribute('d', draw(coords))
+          $('skyMap').lastElementChild.setAttribute('d', draw(coords.slice(0, arrived)))
+          function position(el, i) {
+            el.style.left = coords[i][0] + '%'
+            el.style.top = coords[i][1] + '%'
+          }
+          nodes.forEach((el, i) => {
+            position(el, i)
+            el.hidden = i === arrived
+            el.classList.toggle('done', i < arrived)
+          })
+          $('beacon').hidden = arrived === 6
+          $('count').textContent = pad(arrived)
+          if (arrived < 6) {
+            position($('beacon'), arrived)
+            $('goLabel').textContent = arrived ? W.next.replace('{name}', S[arrived].name) : W.first
+            const k = document.createElement('kbd')
+            k.textContent = W.key
+            if (phase !== 'ride') {
+              if (portrait) $('tip').textContent = W.tap
+              else $('tip').replaceChildren(W.click, k, W.go)
+            }
+          }
+        }
+        function resize() {
+          w = innerWidth
+          h = innerHeight
+          portrait = w / h <= 1.1
+          dpr = max(0.75, min(devicePixelRatio || 1, 1.75, sqrt(3100000 / (w * h))))
+          renderer.setPixelRatio(dpr)
+          renderer.setSize(w, h, false)
+          cam.aspect = w / h
+          cam.updateProjectionMatrix()
+          for (const c of [fx, far]) {
+            c.canvas.width = w * dpr
+            c.canvas.height = h * dpr
+            c.setTransform(dpr, 0, 0, dpr, 0, 0)
+          }
+          nav()
+        }
+        window.addEventListener('resize', resize)
+        resize()
+        function tick(now) {
+          dt = prev ? min((now - prev) * 0.001, 0.16) : 0.016
+          prev = now
+          t += dt
+          px += (targetX - px) * (1 - Math.exp(-dt * 3))
+          py += (targetY - py) * (1 - Math.exp(-dt * 3))
+          energy *= Math.exp(-dt * 1.46)
+          updatePhase()
+          travel += dt * (0.95 + ride * 15)
+          moveWorld()
+          paintSky()
+          atmosphere()
+          finale()
+          requestAnimationFrame(tick)
+        }
+        requestAnimationFrame(tick)
+
+        // 六座微缩场景。车厢底板共享同一套轮轨尺度，纪念物可以独立替换。
+        function miniature(g, key) {
+          const snow = '#e2edff',
+            plum = '#9b4148'
+          if (key === 'cabin') {
+            box(g, snow, 0, 0.09, 0, 3.73, 0.19, 1.89)
+            box(g, '#964744', -0.35, 0.92, 0, 1.96, 1.53, 1.54)
+            shape(
+              g,
+              plum,
+              [
+                [-1, 0],
+                [1, 0],
+                [0, 1.08],
+              ],
+              -0.766,
+              1.53,
+              -0.35,
+              1.67,
+            )
+            for (const s of [-1, 1]) {
+              box(g, edgeBlue, -0.35 + s * 0.6, 2.12, 0, 1.83, 0.17, 1.95, -s * 0.815)
+              box(g, snow, -0.35 + s * 0.6, 2.25, 0, 1.83, 0.19, 2.02, -s * 0.815)
+              box(g, gold, -0.35 + s * 0.493, 1.02, 0.783, 0.68, 0.81, 0.08)
+              box(g, light, -0.35 + s * 0.493, 1.02, 0.84, 0.55, 0.66, 0.06)
+              box(g, brass, -0.35 + s * 0.493, 1.02, 0.89, 0.04, 0.7, 0.04)
+              box(g, brass, -0.35 + s * 0.493, 1.02, 0.89, 0.56, 0.04, 0.04)
+              glow(g, -0.35 + s * 0.49, 1.03, 0.94, 1.79)
+            }
+            cyl(g, light, -0.35, 1.95, 0.79, 0.197, 0.055, 'z')
+            box(g, brass, -1.06, 2.33, -0.38, 0.33, 1.07, 0.34)
+            box(g, snow, -1.06, 2.89, -0.38, 0.43, 0.1, 0.44)
+            for (let j = 0; j < 3; j++) {
+              let y = 0.63 + j * 0.47
+              cyl(g, '#2a645f', 1.17, y, 0.18, 0.65 - j * 0.12, 0.98, 'y', 0.02, 8)
+              cyl(g, snow, 1.17, y + 0.139, 0.18, 0.54 - j * 0.113, 0.85, 'y', 0, 8)
+            }
+            star(g, 1.17, 2.16, 0.18, 0.28, light)
+          } else if (key === 'tree') {
+            cyl(g, brass, 0, 0.22, 0, 1.13, 0.45, 'y', 1.3, 12)
+            cyl(g, gold, 0, 0.41, 0, 1.34, 0.082)
+            cyl(g, '#73846b', 0, 0.48, 0, 1.225, 0.085)
+            pipe(g, '#643141', 0.19, [0, 0.44, 0], [-0.26, 1.08, 0.13], [0.19, 2.04, 0], [0, 2.76, 0])
+            for (let i = 0; i < 15; i++) {
+              const r = 1.35 * sqrt(i / 15),
+                x = cos(i * 2.4) * r,
+                z = sin(i * 2.4) * r * 0.69,
+                y = 3.1 - r * 0.65 + 0.18 * cos(i * 2)
+              pipe(g, '#6d4049', 0.075, [-0.21, 1.11, 0], [x * 0.68, 1.56, z * 0.72], [x, y, z])
+              ball(g, ['#e67b9e', '#ffbdd2', '#ffc1be', '#e784a2'][i % 4], x, y, z, 0.75, 0.58, 0.67, true)
+              ball(g, '#ffd8cf', x - 0.18, y + 0.36, z, 0.45, 0.34, 0.45, true)
+              if (i % 3 === 1) {
+                cyl(g, shine, x, y - 0.59, z, 0.016, 0.65)
+                ball(g, light, x, y - 0.91, z, 0.11, 0.18, 0.11)
+                glow(g, x, y - 0.94, z, 0.88)
+              }
+            }
+          } else if (key === 'boat') {
+            shape(
+              g,
+              plum,
+              [
+                [-1.85, 0.78],
+                [1.93, 0.78],
+                [1.19, 0.06],
+                [-1.12, 0.06],
+              ],
+              -0.72,
+              1.44,
+            )
+            box(g, gold, 0, 0.77, 0, 3.81, 0.12, 1.49)
+            cyl(g, brass, -0.13, 1.99, 0, 0.066, 2.62)
+            shape(
+              g,
+              ivory,
+              [
+                [0, 0],
+                [1.78, 0],
+                [1.31, 0.43],
+                [0.01, 2.09],
+                [0.18, 0.86],
+              ],
+              0.02,
+              0.077,
+              -0.03,
+              0.96,
+            )
+            shape(
+              g,
+              '#83d4df',
+              [
+                [-1.48, 0],
+                [0, 0.09],
+                [0, 1.83],
+                [-0.55, 1.61],
+              ],
+              -0.09,
+              0.077,
+              -0.24,
+              0.99,
+            )
+            shape(
+              g,
+              red,
+              [
+                [-0.82, 0.02],
+                [0, 0.15],
+                [0, -0.25],
+              ],
+              0.02,
+              0.04,
+              -0.13,
+              3.16,
+            )
+            for (let i = -1; i <= 1; i++) {
+              cyl(g, gold, i * 0.77, 0.43, 0.74, 0.176, 0.08, 'z')
+              cyl(g, light, i * 0.77, 0.43, 0.8, 0.114, 0.06, 'z')
+            }
+            star(g, 0.58, 1.59, 0.14, 0.265, gold)
+          } else if (key === 'mill') {
+            cyl(g, ivory, 0, 1.11, 0, 1, 2.22, 'y', 0.641, 10)
+            cyl(g, plum, 0, 2.55, 0, 0.98, 0.95, 'y', 0, 10)
+            for (let j = 0; j < 3; j++)
+              cyl(g, brass, 0, 0.35 + j * 0.83, 0, 0.969 - 0.137 * j, 0.093, 'y', 0.969 - 0.137 * j, 10)
+            box(g, light, 0, 0.61, 0.956, 0.43, 0.84, 0.09)
+            const arms = group(g, 0, 2.02, 1.17)
+            for (let i = 0; i < 4; i++) {
+              const a = (i * PI) / 2
+              box(arms, brass, 0.88 * cos(a), 0.88 * sin(a), 0, 1.84, 0.125, 0.1, a)
+              box(arms, gold, 1.16 * cos(a), 1.16 * sin(a), 0.055, 1.31, 0.414, 0.09, a)
+              for (let j = 0; j < 4; j++)
+                box(
+                  arms,
+                  '#ffedb6',
+                  (0.707 + j * 0.29) * cos(a),
+                  (0.707 + j * 0.29) * sin(a),
+                  0.11,
+                  0.22,
+                  0.32,
+                  0.05,
+                  a,
+                )
+            }
+            cyl(arms, plum, 0, 0, 0.12, 0.245, 0.32, 'z')
+            star(arms, 0, 0, 0.34, 0.19, light)
+            bake(arms)
+            g.userData.turn = (t) => (arms.rotation.z = t * 0.64 + 0.63)
+          } else if (key === 'lantern') {
+            for (const [x, y, r] of [
+              [-1.16, 1.3, 0.51],
+              [0, 1.96, 0.82],
+              [1.18, 1.12, 0.51],
+            ]) {
+              cyl(g, gold, x, y * 0.5, 0, 0.029, y)
+              ball(g, '!#ff8047', x, y, 0, r, r * 1.28, r)
+              for (let j = 0; j < 9; j++) {
+                let f = (j - 4) / 4
+                cyl(g, j % 4 ? '!#ffb749' : plum, x, y + f * r * 1.14, 0, r * sqrt(1 - 0.768 * f * f) + 0.023, 0.061)
+              }
+              for (let s of [-1, 1]) cyl(g, brass, x, y + s * r * 1.178, 0, r * 0.58, 0.14)
+              star(g, x, y, r, 0.51 * r, light)
+              glow(g, x, y, r + 0.12, r * 3.92, '#ff8c2c', 0.74)
+            }
+          } else if (key === 'clock') {
+            box(g, edgeBlue, 0, 0.17, 0, 3.12, 0.34, 1.53)
+            box(g, gold, 0, 0.373, 0, 3.29, 0.08, 1.72)
+            cyl(g, brass, 0, 1.77, 0, 1.345, 0.89, 'z')
+            cyl(g, '!#ffda83', 0, 1.77, 0.46, 1.19, 0.05, 'z')
+            ring(g, shine, 0, 1.77, 0.5, 1.28, 0.097)
+            ring(g, red, 0, 1.77, 0.521, 1.04, 0.026)
+            for (let j = 0; j < 12; j++) {
+              let a = (j * tau) / 12
+              box(g, ink, 0.877 * sin(a), 1.77 + 0.877 * cos(a), 0.532, 0.058, 0.22, 0.08, -a)
+            }
+            box(g, ink, 0, 2.14, 0.6, 0.088, 0.91, 0.08)
+            box(g, ink, -0.24, 1.94, 0.62, 0.075, 0.66, 0.07, 0.92)
+            star(g, 0, 1.77, 0.67, 0.21, brass)
+            star(g, 0, 3.32, 0, 0.41, light)
+            for (const s of [-1, 1])
+              for (let j = 0; j < 3; j++)
+                shape(
+                  g,
+                  ivory,
+                  [
+                    [0, 0],
+                    [s * 0.89, 0.43],
+                    [s * 0.58, 0],
+                    [0, -0.21],
+                  ],
+                  0,
+                  0.16,
+                  s * 1.06,
+                  1.55 - 0.25 * j,
+                )
+          }
+          bake(g)
+        }
+        const edgeBlue = '#344665'
+        function normalizeObject(q) {
+          const bounds = new T.Box3().setFromObject(q),
+            size = bounds.getSize(V())
+          if (!size.length() || !Number.isFinite(size.length())) throw Error('empty')
+          const fit = min(3.61 / size.x, 3.02 / size.y, 1.96 / size.z),
+            center = bounds.getCenter(V())
+          q.scale.setScalar(fit)
+          q.position.set(-center.x * fit, -bounds.min.y * fit, -center.z * fit)
+        }
+        function sample(text, width = 1600, height = 340) {
+          const a = document.createElement('canvas')
+          a.width = width
+          a.height = height
+          let c = a.getContext('2d', { willReadFrequently: true })
+          c.fillStyle = '#fff'
+          c.textAlign = 'center'
+          c.textBaseline = 'middle'
+          const family = '"STKaiti","KaiTi","Songti SC","SimSun",serif'
+          c.font = 'bold 250px ' + family
+          const size = min(height * 0.78, (250 * (width * 0.94)) / max(c.measureText(text).width, 1))
+          c.font = 'bold ' + size + 'px ' + family
+          c.fillText(text, width / 2, height / 2)
+          const d = c.getImageData(0, 0, width, height).data,
+            pts = []
+          for (let y = 0; y < height; y += 2)
+            for (let x = 0; x < width; x += 2)
+              if (d[4 * (y * width + x) + 3] > 120) pts.push([(x - width / 2) / width, (y - height / 2) / width])
+          return pts.length ? pts : [[0, 0]]
+        }
+        function particleGift(g, key = 'star', color = '#ffce72') {
+          const n = 1300,
+            m = points(g, n),
+            ps = [],
+            tint = colorVal(color)
+          const xy = ['star', 'flower', 'heart', 'moon'].includes(key) ? null : sample(key, 460, 240)
+          for (let i = 0; i < n; i++) {
+            let a = (tau * i) / n,
+              v = V()
+            if (xy) {
+              const [x, y] = xy[i % xy.length]
+              v.set(x * 3.5, 1.48 - y * 3.5, random() * 0.25)
+            } else if (key === 'heart')
+              v.set(
+                1.39 * sin(a) ** 3,
+                1.67 + 0.088 * (13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a)),
+                0,
+              )
+            else if (key === 'moon') {
+              const u = i < 650 ? a * 1.6 - 0.94 : (a - PI) * 1.6 - 0.94
+              v.set((i < 650 ? 1.29 : 0.91) * cos(u) + (i < 650 ? 0 : 0.24), 1.56 + 1.33 * sin(u), 0)
+            } else {
+              const r = key === 'flower' ? 0.81 + 0.53 * cos(6 * a) : 1.42 - 0.85 * abs((((i * 10) / n) % 2) - 1)
+              v.set(r * sin(a), 1.53 - r * cos(a), 0)
+            }
+            ps.push(v.add(V(random() * 0.13 - 0.065, random() * 0.13 - 0.065, random() * 0.52 - 0.26)))
+          }
+          g.userData.turn = (t, f) => {
+            for (let i = 0; i < n; i++) {
+              const a = ps[i],
+                b = i * 4 + t,
+                r = (1 - f) * 2
+              m.set(
+                i,
+                V(a.x + r * sin(b), a.y + r * cos(b), a.z + 0.22 * sin(t + i) + r * cos(i)),
+                i % 5 ? tint : [0.4, 0.83, 1],
+                5,
+                0.72 + 0.28 * sin(i + t * 3),
+              )
+            }
+            m.commit(h * dpr * 0.034)
+            m.o.rotation.y = sin(t) * 0.38
+          }
+        }
+        // 可选文件放在独立 Worker 中按需读取，失败只返回空值。不会发出跨源请求。
+        function optionalAsset(url) {
+          return new Promise((resolve) => {
+            let worker, src, timer
+            const finish = (data) => {
+              clearTimeout(timer)
+              worker?.terminate()
+              if (src) URL.revokeObjectURL(src)
+              resolve(data)
+            }
+            try {
+              const read = async (e) => {
+                try {
+                  const res = await fetch(e.data, { credentials: 'omit', redirect: 'error' })
+                  if (!res.ok) {
+                    postMessage(null)
+                    return
+                  }
+                  const data = await res.arrayBuffer()
+                  postMessage(data, [data])
+                } catch {
+                  postMessage(null)
+                }
+              }
+              src = URL.createObjectURL(new Blob(['onmessage=' + read.toString()], { type: 'text/javascript' }))
+              worker = new Worker(src)
+              worker.onmessage = (e) => finish(e.data)
+              worker.onerror = () => finish(null)
+              timer = setTimeout(() => finish(null), 10500)
+              worker.postMessage(url.href)
+            } catch {
+              finish(null)
+            }
+          })
+        }
+        let gltfLoader
+        async function importGift(g, opt) {
+          // 只允许同源资源。file 模式下浏览器禁止 fetch 本地文件，直接使用星尘替身。
+          if (location.protocol === 'file:' || !opt.path) throw Error('local')
+          const url = new URL(opt.path, location.href)
+          if (url.origin !== location.origin) throw Error('origin')
+          const blob = await optionalAsset(url)
+          if (!blob) throw Error('missing')
+          await (gltfLoader ??= loadScript('lib/gltf.js'))
+          const manager = new T.LoadingManager()
+          manager.setURLModifier((path) => {
+            const u = new URL(path, location.href)
+            if (!['data:', 'blob:'].includes(u.protocol) && u.origin !== location.origin) throw Error('origin')
+            return path
+          })
+          const asset = await new window.RailGLTF.GLTFLoader(manager).parseAsync(blob, new URL('.', url).href)
+          const wrap = group(g)
+          asset.scene.updateMatrixWorld(true)
+          asset.scene.traverse((o) => {
+            if (!o.isMesh) return
+            const geo = o.geometry.clone().applyMatrix4(o.matrixWorld)
+            if (!geo.attributes.normal) geo.computeVertexNormals()
+            const materials = Array.isArray(o.material) ? o.material : [o.material],
+              n = geo.attributes.position.count
+            const data = new Float32Array(n * 4)
+            const fill = (start, end, m) => {
+              const col = (m?.color || new T.Color('#ffd683')).clone().convertLinearToSRGB()
+              const vc = geo.attributes.color
+              for (let i = start; i < end; i++) {
+                const v = geo.index ? geo.index.getX(i) : i,
+                  j = 4 * v
+                data[j] = col.r * (vc ? vc.getX(v) : 1)
+                data[j + 1] = col.g * (vc ? vc.getY(v) : 1)
+                data[j + 2] = col.b * (vc ? vc.getZ(v) : 1)
+              }
+            }
+            fill(0, geo.index?.count || n, materials[0])
+            for (const k of geo.groups) fill(k.start, k.start + k.count, materials[k.materialIndex])
+            geo.setAttribute('paint', new T.BufferAttribute(data, 4))
+            wrap.add(new T.Mesh(geo, toon), new T.Mesh(geo, outline))
+          })
+          wrap.rotation.y = ((opt.yaw || 0) * PI) / 180
+          normalizeObject(wrap)
+        }
+        function gift(g, opt) {
+          const fallback = () => particleGift(g, opt.fallback || 'star', opt.color)
+          if (opt.type === 'gltf') {
+            const tmp = new T.Group()
+            fallback()
+            importGift(tmp, opt)
+              .then(() => {
+                dispose(g)
+                g.userData.turn = null
+                g.add(tmp)
+              })
+              .catch(() => dispose(tmp))
+          } else if (opt.type === 'voxel') {
+            const m = group(g)
+            try {
+              for (const [x, y, z, c] of opt.voxels) box(m, c, x, y, z, 0.99, 0.99, 0.99)
+              bake(m)
+              normalizeObject(m)
+            } catch {
+              dispose(g)
+              fallback()
+            }
+          } else if (opt.type === 'toon' && ['cabin', 'tree', 'boat', 'mill', 'lantern', 'clock'].includes(opt.shape))
+            miniature(g, opt.shape)
+          else particleGift(g, opt.shape, opt.color)
+        }
+        function carriage(opt) {
+          const g = group(scene)
+          g.userData.birth = t
+          for (const s of [-1, 1]) {
+            for (const x of [-1.24, 1.24]) wheel(g, x, 0.49, s * 0.814)
+            box(g, brass, 0, 0.68, s * 0.931, 3.826, 0.17, 0.105)
+            for (let i = -2; i <= 2; i++) cyl(g, light, i * 0.767, 0.891, s * 1.04, 0.048, 0.043, 'z', 0.048, 8)
+          }
+          box(g, ink, 0, 0.582, 0, 4.42, 0.21, 0.624)
+          box(g, edgeBlue, 0, 0.855, 0, 3.947, 0.48, 2.07)
+          box(g, red, 0, 1.066, 0, 3.96, 0.133, 2.1)
+          box(g, shine, 0, 1.15, 0, 3.99, 0.065, 2.132)
+          for (let s of [-1, 1]) {
+            box(g, gold, s * 1.885, 0.9, 0, 0.074, 0.51, 2.14)
+            glow(g, s * 1.82, 1.27, 0.91, 1.46)
+          }
+          bake(g)
+          const obj = group(g, 0, 1.188, 0)
+          gift(obj, opt || {})
+          g.userData.animate = (t, f) => obj.userData.turn?.(t, f)
+          cars.push(g)
+        }
+        function dispose(g) {
+          g.traverse((o) => {
+            if (o.isMesh || o.isPoints) o.geometry.dispose()
+            if (o.material && o.material !== toon && o.material !== outline) o.material.dispose()
+          })
+          g.clear()
+        }
+
+        // 导航只接受空闲时的一次输入。所有倒计时直接读取本地时钟。
+        let voice = null,
+          voiceReady = false,
+          audioSeq = 0,
+          voiceStation = -1,
+          voiceLength = 0
+        function stopVoice() {
+          audioSeq++
+          voice?.pause()
+          if (voice?.src.startsWith('blob:')) URL.revokeObjectURL(voice.src)
+          voice = null
+          voiceReady = false
+          voiceStation = -1
+          voiceLength = 0
+          $('replay').hidden = true
+        }
+        async function prepareVoice(i) {
+          stopVoice()
+          if (!C.audioEnabled || !S[i]?.audio) return
+          let src
+          try {
+            src = new URL(S[i].audio, location.href)
+          } catch {
+            return
+          }
+          if (src.origin !== location.origin) return
+          const token = audioSeq,
+            a = (voice = new Audio())
+          voiceStation = i
+          a.oncanplay = () => {
+            if (token !== audioSeq || voiceReady) return
+            voiceReady = true
+            voiceLength = isFinite(a.duration) ? a.duration : 0
+            if (arrived === i + 1) playVoice()
+          }
+          a.onerror = () => {
+            if (token === audioSeq) stopVoice()
+          }
+          a.preload = 'auto'
+          if (location.protocol === 'file:') a.src = src.href
+          else {
+            const data = await optionalAsset(src)
+            if (!data || token !== audioSeq) return
+            a.src = URL.createObjectURL(new Blob([data], { type: src.pathname.endsWith('.mp3') ? 'audio/mpeg' : '' }))
+          }
+          a.load()
+        }
+        function playVoice() {
+          if (voiceReady && voiceStation === arrived - 1) {
+            $('replay').hidden = false
+            voice.currentTime = 0
+            voice.play().catch(() => {})
+          }
+        }
+        $('replay').onclick = playVoice
+        function phaseTo(k) {
+          phase = k
+          changed = t
+          body.dataset.phase = k
+        }
+        function hint(on) {
+          $('guide')
+            .querySelectorAll('.desktop')
+            .forEach((n) => {
+              n.toggleAttribute('hidden', !on)
+            })
+        }
+        let launchPos = [0, 0]
+        function next() {
+          if ($('ticket').open || phase !== 'idle' || arrived >= 6) return
+          let r = $('beacon').getBoundingClientRect()
+          launchPos = [(r.x + r.width / 2) / w, (r.y + r.height / 2) / h]
+          phaseTo('ride')
+          prepareVoice(arrived)
+          energy = 1
+          show('nav', false)
+          show('hero', false)
+          show('record', false)
+          body.classList.remove('story')
+          hint(false)
+          $('tip').textContent = W.riding.replace('{name}', S[arrived].name)
+          $('beacon').disabled = true
+        }
+        function arrive() {
+          const s = S[arrived]
+          carriage(s.carriage)
+          arrived++
+          progress = arrived
+          for (const id of ['name', 'event', 'doing', 'mood', 'blessing']) $(id).textContent = s[id]
+          $('date').textContent = pad(arrived) + '   /   ' + s.date
+          $('record').scrollTop = 0
+          body.classList.add('story')
+          phaseTo('dock')
+          show('record', true)
+          show('nav', true)
+          nav()
+          playVoice()
+          hint(true)
+          if (arrived === 6) {
+            show('guide', false)
+            hint(false)
+            beforeMidnight = Date.now() < zero
+          }
+        }
+        function countdownString() {
+          let n = max(0, Math.ceil((zero - Date.now()) / 1000)),
+            days = Math.floor(n / 86400)
+          return (
+            (days ? days + W.day + ' ' : '') +
+            pad(Math.floor(n / 3600) % 24) +
+            ' : ' +
+            pad(Math.floor(n / 60) % 60) +
+            ' : ' +
+            pad(n % 60)
+          )
+        }
+        function terminal() {
+          phaseTo('pull')
+          show('guide', false)
+          show('record', false)
+          show('nav', false)
+          body.classList.remove('story')
+        }
+        function updatePhase() {
+          const age = t - changed
+          switch (phase) {
+            case 'ride':
+              runTime = age
+              ride = sin(PI * clamp(age / 3.4)) ** 2
+              progress = arrived + smooth((age - 0.69) / 2.6)
+              energy = max(energy, ride)
+              if (age > 0.62) sky(S[arrived].scene)
+              if (age >= 3.4) {
+                ride = 0
+                arrive()
+              }
+              break
+            case 'dock':
+              if (age > 1.04) {
+                if (arrived < 6) {
+                  phaseTo('idle')
+                  $('beacon').disabled = false
+                } else {
+                  phaseTo('last')
+                  show('guide', true)
+                  finishButton.hidden = false
+                  finishButton.textContent =
+                    Date.now() < zero ? W.waiting + '　' + countdownString() + '　›' : W.ready + '　›'
+                  $('tip').replaceChildren(finishButton)
+                }
+              }
+              break
+            case 'last': {
+              const early = Date.now() < zero
+              finishButton.textContent = early ? W.waiting + '　' + countdownString() + '　›' : W.ready + '　›'
+              if (age > max(8.5, voiceLength + 1) || (!early && beforeMidnight)) terminal()
+              beforeMidnight = early
+              break
+            }
+            case 'pull':
+              zoom = smooth(age / 2.8)
+              if (age > 2.8) {
+                if (Date.now() < zero && !preview) {
+                  phaseTo('countdown')
+                  $('digits').textContent = countdownString()
+                  show('end', true)
+                  $('skip').hidden = !edit
+                } else composeName()
+              }
+              break
+            case 'countdown':
+              $('digits').textContent = countdownString()
+              if (Date.now() >= zero || preview) composeName()
+              break
+            case 'name':
+              if (age > 5.6) {
+                phaseTo('fireworks')
+                newBurst(0.26, 0.32, 1)
+                newBurst(0.74, 0.28, 1)
+                nextBurst = t + 0.47
+              }
+              break
+            case 'fireworks':
+              if (age > 2.6 && $('letter').inert) show('letter', true)
+              break
+          }
+        }
+        let beforeMidnight = false
+        const finishButton = document.createElement('button')
+        finishButton.id = 'finishBtn'
+        finishButton.className = 'outline'
+        finishButton.onclick = terminal
+        $('guide').appendChild(finishButton)
+        finishButton.hidden = true
+        $('beacon').onclick = next
+        $('skip').onclick = () => {
+          preview = true
+        }
+        $('again').onclick = () => location.reload()
+        $('route').onclick = () => {
+          const list = $('ticket').querySelector('ol')
+          list.replaceChildren()
+          S.forEach((s, i) => {
+            const li = document.createElement('li'),
+              time = document.createElement('time')
+            time.textContent = s.date
+            li.textContent = (i < arrived ? '✦ ' : '✧ ') + s.name
+            li.appendChild(time)
+            if (i < arrived) li.classList.add('visited')
+            list.appendChild(li)
+          })
+          $('ticket').showModal()
+        }
+        $('ticket').onclick = (e) => {
+          if (e.target === $('ticket')) $('ticket').close()
+        }
+        $('close').onclick = () => $('ticket').close()
+        $('full').hidden = !document.fullscreenEnabled
+        $('full').onclick = async () => {
+          try {
+            if (document.fullscreenElement) await document.exitFullscreen()
+            else await document.documentElement.requestFullscreen()
+          } catch {}
+        }
+        $('clean').onclick = () => {
+          label('clean', body.classList.toggle('clean') ? W.show : W.hide)
+        }
+        window.addEventListener('keydown', (e) => {
+          if ($('ticket').open) return
+          if (e.key === 'Escape' && body.classList.contains('clean')) $('clean').click()
+          if (e.code === 'KeyH' && !e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey) $('clean').click()
+          if (e.code !== 'Space' || e.altKey || e.ctrlKey || e.metaKey) return
+          e.preventDefault()
+          if (e.repeat) return
+          if (phase === 'last') terminal()
+          else next()
+        })
+        if (edit) {
+          const panel = $('editor')
+          panel.hidden = false
+          panel.ariaLabel = W.preset
+          W.presetNames.forEach((s, i) => {
+            const b = document.createElement('button')
+            b.textContent = i + 1 + ' ' + s
+            b.classList.toggle('active', i === preset - 1)
+            b.onclick = () => {
+              if (i + 1 === preset) return
+              preset = i + 1
+              scene.remove(train)
+              dispose(train)
+              train = engine(preset)
+              scene.add(train)
+              for (const el of panel.children) el.classList.toggle('active', el === b)
+            }
+            panel.appendChild(b)
+          })
+        }
+        const trail = []
+        window.addEventListener('pointermove', (e) => {
+          targetX = (e.clientX / w) * 2 - 1
+          targetY = (e.clientY / h) * 2 - 1
+          energy = clamp(energy + 0.075 + Math.hypot(e.movementX, e.movementY) / 130)
+          for (let i = 0; i < 3; i++)
+            trail.push({
+              x: e.clientX + random() * 18 - 9,
+              y: e.clientY + random() * 18 - 9,
+              at: t,
+              r: random(),
+              u: random(),
+              side: i % 2 ? 1 : -1,
+            })
+          if (trail.length > 160) trail.splice(0, trail.length - 160)
+        })
+        document.documentElement.addEventListener('pointerleave', () => {
+          targetX = targetY = 0
+        })
+        phaseTo('idle')
+        $('space').addEventListener('webglcontextlost', (e) => {
+          e.preventDefault()
+          fail(Error('星光暂时中断了。请稍候，或刷新页面重新上车。'))
+        })
+        $('space').addEventListener('webglcontextrestored', () => {
+          $('fatal').hidden = true
+        })
+        function atmosphere() {
+          fx.save()
+          fx.globalCompositeOperation = 'lighter'
+          for (let i = trail.length - 1; i >= 0; i--) {
+            const p = trail[i],
+              a = (t - p.at) / 1.18
+            if (a > 1) {
+              trail.splice(i, 1)
+              continue
+            }
+            const b = smooth(a * 1.28),
+              goal = screen(path(4.2 + p.u * 5.3 + offset, p.side * 0.82, trainY + 0.06))
+            const x = mix(p.x, goal.x, b) + dir * 26 * sin(PI * a + p.r) * sin(PI * b),
+              y = mix(p.y, goal.y, b) - sin(PI * b) * (60 + 88 * p.r)
+            const color = p.side > 0 ? '#ffdd72' : '#9cedff'
+            diffuse(fx, x, y, 4 + 6 * p.r, color, 0.71 * (1 - a * a))
+            if (i % 4 === 0) flash(fx, x, y, 4 + p.r * 3, '#fff3aa', 1 - a)
+          }
+          if (phase === 'ride') {
+            const age = t - changed,
+              f = smooth(age / 2.54),
+              r = mix(h * 0.04, max(w, h) * 0.91, f)
+            fx.save()
+            fx.translate(mix(launchPos[0] * w, w * 0.5, f), mix(launchPos[1] * h, h * 0.58, f))
+            fx.rotate(t * 0.32)
+            fx.globalAlpha = ride * 0.69
+            fx.lineWidth = 1.25
+            fx.strokeStyle = '#ffe496'
+            for (const k of [0.79, 0.84, 0.99, 1]) {
+              fx.beginPath()
+              fx.arc(0, 0, k * r, 0, tau)
+              fx.stroke()
+            }
+            for (let j = 0; j < 48; j++) {
+              fx.rotate(tau / 48)
+              fx.beginPath()
+              fx.moveTo(0, r * 0.84)
+              fx.lineTo(0, r * (j % 4 ? 0.89 : 0.99))
+              fx.stroke()
+              if (j % 4 === 0) flash(fx, 0, r * 0.94, 9, '#ffebbb', ride)
+            }
+            fx.restore()
+            for (let i = 0; i < 64; i++) {
+              const [a, b, c] = skyDots[i],
+                u = ((b + age * 0.78) % 1) ** 2,
+                x = cos(tau * a) * u * w,
+                y = sin(tau * a) * u * h
+              fx.beginPath()
+              fx.moveTo(w * 0.51 + x, h * 0.55 + y)
+              fx.lineTo(w * 0.51 + x * (1.01 + c * 0.13), h * 0.55 + y * (1.01 + c * 0.13))
+              fx.strokeStyle = i % 2 ? '#99edff' : '#ffe29c'
+              fx.globalAlpha = ride * c
+              fx.stroke()
+            }
+          }
+          fx.restore()
+          if (activeSky === 'sky') return
+          // 近景雪花、花瓣、浪沫、秋叶、孔明灯与钟楼上方的流星
+          const kind = skyKeys.indexOf(activeSky)
+          far.save()
+          for (let i = 0; i < (kind === 5 ? 19 : 83); i++) {
+            const [a, b, c, d, e] = skyDots[i],
+              r = (0.37 + c * c) * h * 0.006,
+              rate = 0.015 + d * 0.046
+            let x = (((a + sin(t * 0.52 + e * 100) * 0.026 + t * 0.012) % 1.1) - 0.05) * w - px * 42 * c,
+              y = (((b + t * rate) % 1.1) - 0.06) * h - py * 30 * c
+            if (kind === 1) diffuse(far, x, y, r, '#d9fdff', 0.46 + d * 0.51)
+            if (kind === 2 || kind === 4) {
+              far.save()
+              far.translate(x, y)
+              far.rotate(t * (0.79 + c) + a * tau)
+              far.globalAlpha = 0.22 + d * 0.64
+              far.fillStyle = kind === 2 ? '#ffbed9' : '#ffc253'
+              far.beginPath()
+              far.ellipse(0, 0, r * 1.33, r * 0.66 * abs(sin(t * 0.74 + c * 40)), 0, 0, tau)
+              far.fill()
+              far.restore()
+            }
+            if (kind === 3 && i < 52) {
+              y = h * (0.79 + 0.205 * b + 0.023 * sin(t + d * 100))
+              flash(far, x, y, r * 1.5, '#99fff4', 0.42 + 0.4 * cos(t * 1.7 + c * 85))
+            }
+            if (kind === 5) {
+              y = h * (1.16 - ((b + t * rate * 0.41) % 1.3))
+              const q = r * 1.26
+              diffuse(far, x, y, q * 4, '#ff9833', 0.55)
+              far.fillStyle = '#ffb352'
+              far.fillRect(x - q * 0.7, y - q, q * 1.4, q * 2)
+              diffuse(far, x, y + q * 0.47, q * 1.06, '#fff6ba', 0.96)
+            }
+            if (kind === 6 && i < 9) {
+              let k = (t * 0.26 + a) % 1
+              x = (b + 0.4 - k * 0.59) * w
+              y = (c * 0.24 + k * 0.4) * h
+              far.globalAlpha = 0.56 * sin(k * PI)
+              far.strokeStyle = '#ffdcaa'
+              far.beginPath()
+              far.moveTo(x, y)
+              far.lineTo(x + w * 0.036, y - h * 0.024)
+              far.stroke()
+              flash(far, x, y, r, '#ffdaa2', far.globalAlpha)
+            }
+          }
+          far.restore()
+        }
+
+        // 名字取样来自真实的 Canvas 文字像素，源点沿相机投影后的双轨分布。
+        let letters = [],
+          bursts = [],
+          nextBurst = 0
+        function composeName() {
+          show('end', false)
+          phaseTo('name')
+          $('night').classList.add('on')
+          const text = String(C.receiverName || '✧'),
+            cloud = sample(text)
+          const count = min(7800, max(2600, cloud.length))
+          let extent = 0.01
+          for (const p of cloud) extent = max(extent, abs(p[0]))
+          letters = Array.from({ length: count }, (_, i) => {
+            const [x, y] = cloud[Math.floor((i * cloud.length) / count)],
+              a = random() * tau
+            const src = screen(path(-33 + random() * 48, i % 2 ? 0.81 : -0.81, trainY))
+            return {
+              sx: src.x / w,
+              sy: src.y / h,
+              x,
+              y,
+              extent,
+              a,
+              r: random(),
+              delay: random() * 0.8,
+              col: random(),
+            }
+          })
+          $('night').setAttribute('aria-label', text)
+          $('night').role = 'img'
+        }
+        const burstColors = ['#ffe094', '#ff9677', '#86ecff', '#ffe190', '#ffb8d4', '#bfbcff']
+        let colorIndex = 0
+        function newBurst(x = random() * 0.86 + 0.07, y = 0.13 + random() * 0.46, scale = 0.68 + random() * 0.68) {
+          const pieces = [],
+            tint = burstColors[colorIndex++ % burstColors.length],
+            n = 170 + Math.floor(random() * 76)
+          for (let i = 0; i < n; i++) {
+            const angle = i * 2.39996,
+              d = sin(Math.acos(1 - (2 * (i + 0.5)) / n)),
+              v = (0.175 + 0.066 * random()) * d * scale
+            pieces.push([v * cos(angle), v * sin(angle), random(), random(), i % 6 === 0 ? '#fff4ca' : tint])
+          }
+          bursts.push({ x, y, at: t, pieces, tint, scale })
+        }
+        function fireworks(age) {
+          if (t >= nextBurst) {
+            const left = random() < 0.5
+            newBurst(
+              left ? 0.08 + random() * 0.2 : 0.73 + random() * 0.212,
+              0.11 + random() * (portrait ? 0.17 : 0.5),
+            )
+            if (random() < 0.28) newBurst(random(), 0.08 + random() * 0.14, 0.59)
+            nextBurst = t + (age < 7 ? 0.42 : 0.86) + random() * 0.67
+          }
+          const unit = min(w, h * 1.21)
+          fx.save()
+          fx.globalCompositeOperation = 'lighter'
+          fx.lineCap = 'round'
+          for (let i = bursts.length - 1; i >= 0; i--) {
+            const b = bursts[i],
+              a = t - b.at,
+              x = b.x * w,
+              y = b.y * h
+            if (a > 3.1) {
+              bursts.splice(i, 1)
+              continue
+            }
+            diffuse(fx, x, y, unit * (0.23 * b.scale + 0.12 * a), b.tint, 0.39 * Math.exp(-a * 2.1))
+            if (a < 0.18) flash(fx, x, y, unit * 0.072 * (1 - a / 0.18), '#fffbe2', 1 - a / 0.18)
+            const reach = 1 - Math.exp(-a * 2.4)
+            for (const [vx, vy, r, s, col] of b.pieces) {
+              const life = 1 - a / (1.5 + r * 1.56)
+              if (life <= 0) continue
+              const jitter = 0.87 + 0.13 * sin(31 * a + r * 73),
+                u = unit * vx,
+                z = unit * vy,
+                g = unit * 0.025 * (0.7 + s)
+              const X = x + reach * u,
+                Y = y + reach * z + g * a * a
+              fx.globalAlpha = clamp(life * jitter * 1.24)
+              fx.strokeStyle = col
+              fx.lineWidth = (0.58 + s * 1.58) * clamp(unit / 780, 0.68, 1.7)
+              fx.beginPath()
+              fx.moveTo(X, Y)
+              const prev = max(0, a - 0.082 - r * 0.095),
+                back = 1 - Math.exp(-prev * 2.4)
+              fx.lineTo(x + back * u, y + back * z + g * prev * prev)
+              fx.stroke()
+              // 粒子弧线按重力回落，留下逐渐变细的余辉。
+              if (prev > 0 && s > 0.21) {
+                const a0 = max(0, prev - 0.31 * r - 0.13),
+                  a1 = (a0 + prev) * 0.5,
+                  f0 = 1 - Math.exp(-a0 * 2.4),
+                  f1 = 1 - Math.exp(-a1 * 2.4)
+                fx.globalAlpha = life * 0.26
+                fx.lineWidth *= 0.57
+                fx.beginPath()
+                fx.moveTo(x + back * u, y + back * z + g * prev * prev)
+                fx.quadraticCurveTo(
+                  x + (2 * f1 - (f0 + back) * 0.5) * u,
+                  y + (2 * f1 - (f0 + back) * 0.5) * z + g * a0 * prev,
+                  x + f0 * u,
+                  y + f0 * z + g * a0 * a0,
+                )
+                fx.stroke()
+                if (s > 0.65 && a > 0.42) {
+                  fx.globalAlpha = life * (0.45 + 0.44 * sin(38 * a + 73 * r))
+                  fx.fillStyle = col
+                  fx.fillRect(x + f1 * u, y + f1 * z + g * a1 * a1, 1.6, 1.6)
+                }
+              }
+              if (s > 0.87) diffuse(fx, X, Y, 4 + r * 4, col, life * 0.82)
+              if (r > 0.95 && a > 0.48) flash(fx, X, Y, 4 * sin(a * 2.4 + r * 64), col, life)
+            }
+          }
+          fx.restore()
+        }
+        function finale() {
+          const age = t - changed
+          if (phase === 'fireworks') fireworks(age)
+          if (phase !== 'name' && (phase !== 'fireworks' || age > 1.63)) return
+          const disperse = phase === 'name' ? 0 : smooth(age / 1.6)
+          const width = min((w * 0.74) / 2 / letters[0].extent, h * 1.32)
+          fx.save()
+          fx.globalCompositeOperation = 'lighter'
+          for (let i = 0; i < letters.length; i++) {
+            const p = letters[i],
+              f = phase === 'name' ? smooth((age - p.delay) / 2.86) : 1
+            const r = (0.48 + 0.52 * p.r) * min(h, w) * (0.23 * sin(PI * f) + disperse * 0.68),
+              a = p.a + f * 4.16
+            const x = mix(p.sx * w, w / 2 + p.x * width, f) + r * cos(a),
+              y = mix(p.sy * h, h * 0.409 + p.y * width, f) + r * sin(a)
+            const l =
+              (0.66 + 0.34 * sin(p.a * 26 + t * 3.1)) *
+              clamp(age * 4 + (phase === 'fireworks' ? 1 : 0)) *
+              (1 - disperse)
+            const color = p.col > 0.91 ? '#a5edff' : p.col > 0.61 ? '#fff9db' : '#ffc56a',
+              size = (0.86 + 1.58 * p.r) * clamp(h / 800, 0.78, 1.62)
+            fx.fillStyle = color
+            fx.globalAlpha = l
+            fx.fillRect(x, y, size, size)
+            if (i % 24 === 0) diffuse(fx, x, y, size * 5, color, l * 0.35)
+            if (i % 59 === 0) flash(fx, x, y, size * 3, color, l * 0.9)
+          }
+          fx.restore()
+        }
+      }
+    </script>
+  </body>
+</html>
